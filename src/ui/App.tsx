@@ -51,7 +51,7 @@ export function App({ diagnostic }: { diagnostic: BluetoothDiagnostic }): ReactE
   return (
     <main>
       <h1>OtraVelo</h1>
-      <nav><a href="?view=settings">Rider settings</a></nav>
+      <nav><a href="?view=settings">Rider settings</a>{' · '}<a href="?view=builder">Interval builder</a></nav>
       <h2>Bluetooth diagnostics</h2>
       <p>Select a trainer or sensor in Chrome to inspect its available cycling services.</p>
       {!diagnostic.supported && <p>Web Bluetooth is unavailable here. Open this page in Chrome on localhost or HTTPS.</p>}

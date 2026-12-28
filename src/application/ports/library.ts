@@ -1,3 +1,4 @@
+import type { WorkoutInterval } from '../../domain/workout/custom-intervals';
 import type { RiderSettings } from '../../domain/profile/rider-settings';
 import type { RoutePoint } from '../../domain/route/route';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
@@ -12,9 +13,7 @@ export interface LibraryItem {
 export type LibraryContent =
   | { readonly kind: 'source'; readonly format: 'fit' | 'gpx'; readonly bytes: Blob }
   | { readonly kind: 'route'; readonly sourceId: string; readonly points: readonly RoutePoint[] }
-  | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly {
-      readonly durationMs: number; readonly unit: 'watts' | 'percent-ftp'; readonly target: number;
-    }[] }
+  | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly WorkoutInterval[] }
   | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string; readonly routeId: string;
       readonly routeVersion: number; readonly blocks: readonly ReplayBlock[] };
 
