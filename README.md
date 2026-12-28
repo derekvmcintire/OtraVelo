@@ -10,3 +10,27 @@ OtraVelo is a local-first cycling trainer companion targeting Chrome on macOS. T
 - [Optional workflow evaluation](docs/workflow-evals.md) using the [local Python tracker](tools/cc_eval.py)
 
 The backlog references four pending inputs: the MVP requirements, UX specification, technical feasibility plan, and 13-screen desktop wireframe PDF.
+
+## Local development
+
+Use Node 22.23.1 and its bundled npm. With nvm installed, run `nvm install` from the repository root to select the pinned version.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite in Chrome. The initial screen displays the project name and description.
+
+## Verification
+
+Run these commands from the repository root. Pull requests use the same checks after a clean install.
+
+```sh
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The build writes the static application to `dist/`. ESLint enforces source-layer boundaries, including the prohibition on domain modules importing UI code.
