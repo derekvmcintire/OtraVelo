@@ -1,9 +1,11 @@
-import type { LibraryResult } from './library-result';
-export type { LibraryResult } from './library-result';
-import type { RideJournal } from './ride-journal';
 import type { RiderSettings } from '../../domain/profile/rider-settings';
 import type { RoutePoint } from '../../domain/route/route';
+import type { WorkoutInterval } from '../../domain/workout/custom-intervals';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
+import type { LibraryResult } from './library-result';
+import type { RideJournal } from './ride-journal';
+
+export type { LibraryResult } from './library-result';
 
 export interface LibraryItem {
   readonly id: string;
@@ -15,9 +17,7 @@ export interface LibraryItem {
 export type LibraryContent =
   | { readonly kind: 'source'; readonly format: 'fit' | 'gpx'; readonly bytes: Blob }
   | { readonly kind: 'route'; readonly sourceId: string; readonly points: readonly RoutePoint[] }
-  | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly {
-      readonly durationMs: number; readonly unit: 'watts' | 'percent-ftp'; readonly target: number;
-    }[] }
+  | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly WorkoutInterval[] }
   | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string; readonly routeId: string;
       readonly routeVersion: number; readonly blocks: readonly ReplayBlock[] };
 

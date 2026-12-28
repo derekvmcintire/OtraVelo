@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
+import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
+import type { CoursePreview } from '../application/ports/route-import';
+import { RouteTrace } from './RouteTrace';
+import './route-library.css';
+
+function routeLink(id: string, page = ''): string {
+  return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
+}
+
+export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactElement {
+  const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
+  const [hash, setHash] = useState(location.hash);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
+    id: library.builtin.id, preview: library.defaultPreview,
+  });
+  const [, id, page] = hash.split('/');
+  const selected = entries.find(row => encodeURIComponent(row.id) === id) ?? library.builtin;
+  const preview = loaded.id === selected.id ? loaded.preview : null;
+
+  useEffect(() => {
+    const onHash = () => setHash(location.hash);
+    addEventListener('hashchange', onHash);
+    let active = true;
+    void library.list().then(result => {
+      if (!active) return;
+      if (result.ok) setEntries(result.value);
+      else setMessage('Could not load saved routes. Reload to try again.');
+    });
+    return () => { active = false; removeEventListener('hashchange', onHash); };
+  }, [library]);
+  useEffect(() => {
+    let active = true;
+    void library.preview(selected).then(result => {
+      if (active) setLoaded({ id: selected.id, preview: result.ok ? result.value : null });
+    });
+    return () => { active = false; };
+  }, [library, selected]);
+
+  async function importFile(file: File): Promise<void> {
+    setBusy(true); setMessage('');
+    const result = await library.importFile(file);
+    setBusy(false);
+    if (result.ok) {
+      setEntries(previous => [...previous, result.value]);
+      location.hash = routeLink(result.value.id);
+    } else setMessage(result.error.code === 'unsupported-format' ? 'Select a FIT or GPX file.'
+      : result.error.code === 'unusable-course' ? 'This file has no usable route or timed power to replay.'
+      : 'The import could not be saved. Try again.');
+  }
+
+  const totalM = preview?.segments.reduce((sum, segment) => sum + segment.lengthM, 0) ?? 0;
+  const picking = page === 'choose';
+  const mode = page === 'free' && preview?.options.freeRide ? 'Free ride'
+    : page === 'replay' && preview?.options.replay ? 'Power replay' : null;
+  return <div className="route-library">
+    <header><a className="brand" href="./">OtraVelo</a><nav aria-label="Library navigation">
+      <a href="#routes" aria-current="page">Routes</a><a href="?view=devices">Bluetooth diagnostics</a>
+    </nav></header>
+    <main><h1>Route library</h1><div className="library-layout">
+      <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
+        <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
+          <small>{entry.kind === 'builtin' ? 'Built-in course' : entry.kind === 'source' ? 'Imported file' : 'Saved route'}</small>
+        </a></li>)}</ul>
+        <label className="import-file">{busy ? 'Importing…' : 'Import FIT or GPX'}
+          <input type="file" accept=".fit,.gpx" disabled={busy} onChange={event => {
+            const file = event.target.files?.[0]; event.target.value = ''; if (file) void importFile(file);
+          }} /></label>
+        {message && <p role="alert">{message}</p>}
+      </aside>
+      <section aria-label="Route preview"><h2>{selected.name}</h2>
+        {preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
+          <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>
+          <span>Recorded power replay <strong>{preview.options.replay ? 'Available' : 'Unavailable'}</strong></span></div>
+          {picking ? <><h3>Choose a ride type</h3><div className="ride-options">
+            <button disabled={!preview.options.freeRide} onClick={() => { location.hash = routeLink(selected.id, 'free'); }}>Free ride</button>
+            <button disabled={!preview.options.replay} onClick={() => { location.hash = routeLink(selected.id, 'replay'); }}>Power replay</button>
+            <a href={routeLink(selected.id)}>Back to route</a></div></>
+          : mode ? <><h3>{mode} selected</h3><a href={routeLink(selected.id, 'choose')}>Change ride type</a>
+            {' · '}<a href={routeLink(selected.id)}>Back to route</a></>
+          : <a className="primary" href={routeLink(selected.id, 'choose')}>Choose ride type</a>}
+        </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
+      </section>
+    </div></main>
+  </div>;
+}
