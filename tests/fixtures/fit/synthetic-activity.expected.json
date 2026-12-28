@@ -1,0 +1,50 @@
+{
+  "records": [
+    {
+      "timestampMs": 1731065600000,
+      "position": {
+        "latitudeDeg": 0.0,
+        "longitudeDeg": 0.0
+      },
+      "elevationM": 0.0,
+      "distanceM": 0.0,
+      "powerW": 0,
+      "speedMps": 0.0,
+      "cadenceRpm": 0,
+      "heartRateBpm": 100
+    },
+    {
+      "timestampMs": 1731065601000,
+      "position": {
+        "latitudeDeg": 0.087890625,
+        "longitudeDeg": -0.17578125
+      },
+      "elevationM": 10.0,
+      "distanceM": 7.25,
+      "powerW": 185,
+      "speedMps": 7.25,
+      "cadenceRpm": 84,
+      "heartRateBpm": 105
+    },
+    {
+      "timestampMs": 1731065602000,
+      "position": null,
+      "elevationM": null,
+      "distanceM": 15.1,
+      "powerW": null,
+      "speedMps": null,
+      "cadenceRpm": null,
+      "heartRateBpm": null
+    }
+  ],
+  "timerEvents": [
+    {
+      "timestampMs": 1731065600000,
+      "type": "start"
+    },
+    {
+      "timestampMs": 1731065602000,
+      "type": "stop_all"
+    }
+  ]
+}
