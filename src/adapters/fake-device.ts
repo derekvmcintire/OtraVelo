@@ -1,30 +1,24 @@
 import type { Clock } from '../application/ports/clock';
+import type { TrainerReply, TrainerTarget } from '../application/ports/trainer-control';
 
 export type DeviceObservation =
   | { readonly type: 'power'; readonly atMs: number; readonly powerW: number | null }
   | { readonly type: 'disconnected'; readonly atMs: number };
 
-type CommandReply =
-  | { readonly outcome: 'acknowledged' }
-  | { readonly outcome: 'rejected'; readonly error: { readonly code: 'command-rejected' } };
-
-export type FakeDeviceEvent = DeviceObservation | (CommandReply & {
-  readonly type: 'command-reply';
-  readonly atMs: number;
-  readonly commandId: string;
-});
+export type FakeDeviceEvent = DeviceObservation | TrainerReply;
 
 export interface FakeDeviceScript {
   readonly observations: readonly DeviceObservation[];
   /** Consumed in command submission order. Delays are relative to submission. */
   readonly commandReplies: readonly {
     readonly delayMs: number;
-    readonly outcome: CommandReply['outcome'];
+    readonly expectedTarget?: TrainerTarget;
+    readonly outcome: TrainerReply['outcome'];
   }[];
 }
 
 export interface FakeDevice {
-  sendCommand(commandId: string): void;
+  sendCommand(commandId: string, target?: TrainerTarget): void;
   drainEvents(): FakeDeviceEvent[];
 }
 
@@ -42,10 +36,15 @@ export function createFakeDevice(clock: Clock, script: FakeDeviceScript): FakeDe
   let nextReply = 0;
 
   return {
-    sendCommand(commandId) {
+    sendCommand(commandId, target) {
       const reply = commandReplies[nextReply];
       if (!reply) {
         throw new RangeError('Unexpected simulated command. No scripted reply remains.');
+      }
+      if (reply.expectedTarget && (!target || Object.entries(reply.expectedTarget).some(
+        ([key, expected]) => Reflect.get(target, key) !== expected,
+      ))) {
+        throw new RangeError('Unexpected simulated trainer target');
       }
       const atMs = clock.nowMs() + reply.delayMs;
       if (reply.delayMs < 0 || !Number.isFinite(atMs)) {
