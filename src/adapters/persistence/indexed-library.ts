@@ -1,3 +1,4 @@
+import { validRiderSettings } from '../../domain/profile/rider-settings';
 import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
 import type { RoutePoint } from '../../domain/route/route';
 import { indexRoute } from '../../domain/route/route';
@@ -67,16 +68,16 @@ function failure(code: LibraryFailure['error']['code']): LibraryFailure {
 
 function repository(db: IDBDatabase): LibraryRepository {
   async function transaction<T>(mode: IDBTransactionMode, action: (
-    items: IDBObjectStore, versions: IDBObjectStore,
+    items: IDBObjectStore, versions: IDBObjectStore, settings: IDBObjectStore,
   ) => Promise<LibraryResult<T>>): Promise<LibraryResult<T>> {
     try {
-      const tx = db.transaction(['items', 'versions'], mode);
+      const tx = db.transaction(['items', 'versions', 'settings'], mode);
       const committed = new Promise<boolean>(resolve => {
         tx.oncomplete = () => resolve(true);
         tx.onabort = () => resolve(false);
       });
       try {
-        const result = await action(tx.objectStore('items'), tx.objectStore('versions'));
+        const result = await action(tx.objectStore('items'), tx.objectStore('versions'), tx.objectStore('settings'));
         return (await committed) ? result : failure('storage-failed');
       } catch {
         tx.abort();
@@ -89,6 +90,22 @@ function repository(db: IDBDatabase): LibraryRepository {
 
   return {
     close: () => db.close(),
+    loadSettings: () => transaction('readonly', async (_, __, settings) => {
+      const row: unknown = await request(settings.get('rider'));
+      if (row === undefined) return { ok: true, value: null };
+      return object(row) && validVersion(row.revision) && validRiderSettings(row.settings)
+        ? { ok: true, value: { revision: row.revision, settings: row.settings } } : failure('invalid-entry');
+    }),
+    saveSettings: (input, expectedRevision) => transaction('readwrite', async (_, __, store) => {
+      const settings = structuredClone(input);
+      if (!validRiderSettings(settings) || !validVersion(expectedRevision + 1)) return failure('invalid-entry');
+      const row: unknown = await request(store.get('rider'));
+      if (row !== undefined && (!object(row) || !validVersion(row.revision))) return failure('invalid-entry');
+      if ((row?.revision ?? 0) !== expectedRevision) return failure('version-conflict');
+      const saved = { revision: expectedRevision + 1, settings };
+      await request(store.put(saved, 'rider'));
+      return { ok: true, value: saved };
+    }),
     list: () => transaction('readonly', async items => {
       const rows: unknown[] = await request(items.getAll());
       return rows.every(validItem) ? { ok: true, value: rows } : failure('invalid-entry');
@@ -150,9 +167,11 @@ function repository(db: IDBDatabase): LibraryRepository {
 
 export async function openIndexedLibrary(name = 'otravelo-library'): Promise<LibraryResult<LibraryRepository>> {
   try {
-    const opening = indexedDB.open(name, 1);
-    opening.onupgradeneeded = () => {
+    const opening = indexedDB.open(name, 2);
+    opening.onupgradeneeded = event => {
       const db = opening.result;
+      db.createObjectStore('settings');
+      if (event.oldVersion >= 1) return;
       db.createObjectStore('items', { keyPath: 'id' });
       const versions = db.createObjectStore('versions', { keyPath: ['id', 'version'] });
       versions.createIndex('sourceId', 'content.sourceId');

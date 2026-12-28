@@ -1,3 +1,4 @@
+import type { RiderSettings } from '../../domain/profile/rider-settings';
 import type { RoutePoint } from '../../domain/route/route';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
 
@@ -22,7 +23,14 @@ type LibraryError = 'invalid-entry' | 'missing-entry' | 'version-conflict' | 'in
 export type LibraryResult<T> = { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: { readonly code: LibraryError } };
 
+export interface SavedSettings {
+  readonly revision: number;
+  readonly settings: RiderSettings;
+}
+
 export interface LibraryRepository {
+  loadSettings(): Promise<LibraryResult<SavedSettings | null>>;
+  saveSettings(settings: RiderSettings, expectedRevision: number): Promise<LibraryResult<SavedSettings>>;
   list(): Promise<LibraryResult<readonly LibraryItem[]>>;
   read(id: string, version?: number): Promise<LibraryResult<LibraryContent>>;
   /** Use zero for a new item. Later saves append a revision to a definition. */

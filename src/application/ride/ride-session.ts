@@ -1,3 +1,5 @@
+import { bikePhysicsPresets, bikePhysicsPresetVersion } from '../../domain/physics/virtual-speed';
+import type { RiderProfile } from '../../domain/profile/rider-settings';
 import { calculatePowerMetrics } from '../../domain/power/power-metrics';
 import type { PowerMetrics } from '../../domain/power/power-metrics';
 import { maxPowerHoldMs } from '../../domain/power/power-trace';
@@ -28,8 +30,9 @@ export function createRideSessionController(
   clock: RideClock,
   workoutDurationMs: number | null,
   trainer?: TrainerCoordinator,
+  profile?: RiderProfile,
 ): RideSessionController {
-  return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW, trainer);
+  return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW, trainer, profile);
 }
 
 export function createReplayRideSessionController(
@@ -37,6 +40,7 @@ export function createReplayRideSessionController(
   blocks: readonly ReplayBlock[],
   initialIntensityPct = 100,
   trainer?: TrainerCoordinator,
+  profile?: RiderProfile,
 ): ReplayRideSessionController {
   const plan = blocks.map(block => ({ ...block }));
   const durationMs = plan.reduce((total, block) => total + block.durationMs, 0);
@@ -50,7 +54,7 @@ export function createReplayRideSessionController(
       if (workout.elapsedMs < blockEndMs) return block.targetW;
     }
     return null;
-  }, trainer);
+  }, trainer, profile);
 
   return {
     ...ride,
@@ -65,7 +69,9 @@ function createRecordingController<Sample extends RideObservation>(
   workoutDurationMs: number | null,
   resolveTargetW: (sample: Sample, session: RideSession) => number | null,
   trainer?: TrainerCoordinator,
+  profile?: RiderProfile,
 ): RideSessionController<Sample> {
+  const snapshot = profile && { ...profile, ...bikePhysicsPresets[profile.bikeType], presetVersion: bikePhysicsPresetVersion };
   let session = prepareRideSession(workoutDurationMs);
   let lastEventMs = clock.nowMs();
   let start: Pick<RecordedActivity, 'startedAtMs' | 'startedAtUtcMs'> | null = null;
@@ -88,7 +94,7 @@ function createRecordingController<Sample extends RideObservation>(
         });
       }
       if (next.phase === 'finalizing') {
-        recordedActivity = { ...start, endedAtMs: nowMs, activeDurationMs: next.activeElapsedMs, samples, timerEvents };
+        recordedActivity = { ...(snapshot && { profileSnapshot: snapshot }), ...start, endedAtMs: nowMs, activeDurationMs: next.activeElapsedMs, samples, timerEvents };
       }
     }
     lastEventMs = nowMs;
@@ -128,6 +134,6 @@ function* recordedPowerSpans(activity: RecordedActivity): Iterable<PowerSpan> {
   }
 }
 
-export function summarizeRecordedPower(activity: RecordedActivity, rideFtpW: number | null): PowerMetrics {
-  return calculatePowerMetrics(recordedPowerSpans(activity), rideFtpW);
+export function summarizeRecordedPower(activity: RecordedActivity, rideFtpW: number | null = null): PowerMetrics {
+  return calculatePowerMetrics(recordedPowerSpans(activity), activity.profileSnapshot ? activity.profileSnapshot.ftpW : rideFtpW);
 }

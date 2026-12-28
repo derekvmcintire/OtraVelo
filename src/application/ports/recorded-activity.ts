@@ -1,3 +1,4 @@
+import type { RiderProfile } from '../../domain/profile/rider-settings';
 import type { RouteCursor } from '../../domain/route/route-cursor';
 
 export interface RideSample {
@@ -23,6 +24,11 @@ export interface RecordedTimerEvent {
 }
 
 export interface RecordedActivity {
+  readonly profileSnapshot?: RiderProfile & {
+    readonly presetVersion: number;
+    readonly dragAreaM2: number;
+    readonly rollingResistanceRatio: number;
+  };
   /** Monotonic times. Offsets in samples and timer events are relative to this ride's start. */
   readonly startedAtMs: number;
   readonly endedAtMs: number;
