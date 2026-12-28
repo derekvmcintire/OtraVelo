@@ -68,6 +68,8 @@ Route identity is separate from a rider's position. A section represents a range
 
 Route processing version 1 indexes each continuous segment by horizontal great-circle distance. Consecutive coincident points share one distance entry and keep the first known elevation. Sections use distance offsets on that index and interpolate their endpoints, taking the shortest longitude change across the antimeridian. A selection is closed when its endpoint gap is at most 10 m and at most 10% of its selected length.
 
+A closed section with distinct endpoints includes the short connecting segment in each ridden lap. Open sections reverse at each endpoint. FIT record positions follow the ridden direction and distance stays cumulative across wraps and reversals.
+
 Grade is elevation change over a 30 m window centered at the sample and clipped to the source segment. An elevation gap anywhere in that window yields an unknown grade. Juniper Loop is the original synthetic built-in course.
 
 ## 5. Workouts and prescriptions
