@@ -1,0 +1,59 @@
+import type { RideClock } from '../ports/clock';
+import type { LibraryResult } from '../ports/library';
+import type { RecordedActivity, RideSample } from '../ports/recorded-activity';
+import type { RideCheckpoint, RideJournal } from '../ports/ride-journal';
+import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
+import type { RideSessionController } from './ride-session';
+
+const checkpointIntervalMs = 5_000;
+
+export interface JournaledRide<Sample> {
+  dispatch(event: RideSessionEvent): Promise<LibraryResult<RideCheckpoint | null>>;
+  recordSample(sample: Sample): Promise<LibraryResult<RideCheckpoint | null>>;
+}
+
+/** Capture event time synchronously. Only storage operations wait for earlier writes. */
+export function journalRide<Sample extends Omit<RideSample, 'plannedTargetW'>>(
+  sessionId: string, clock: RideClock, ride: RideSessionController<Sample>, journal: RideJournal,
+): JournaledRide<Sample> {
+  let phase: RideSession['phase'] = 'preparing';
+  let durable: RideCheckpoint | null = null;
+  let sampleCount = 0, eventCount = 0;
+  let lastScheduledMs = -Infinity;
+  let writes = Promise.resolve();
+  let pending: Promise<LibraryResult<RideCheckpoint | null>> = Promise.resolve({ ok: true, value: null });
+
+  function checkpoint(force: boolean): Promise<LibraryResult<RideCheckpoint | null>> {
+    if (phase === 'preparing' || (!force && clock.nowMs() - lastScheduledMs < checkpointIntervalMs)) return pending;
+    const baseSamples = sampleCount, baseEvents = eventCount;
+    const slice = ride.getRecordingSince(baseSamples, baseEvents);
+    if (!slice) return pending;
+    lastScheduledMs = clock.nowMs();
+    const complete = phase === 'finalizing';
+    pending = writes.then(async () => {
+      if (durable?.status === 'completed') return { ok: true, value: durable };
+      const delta: RecordedActivity = { ...slice, samples: slice.samples.slice(sampleCount - baseSamples),
+        timerEvents: slice.timerEvents.slice(eventCount - baseEvents) };
+      const result = await journal.append(sessionId, durable?.revision ?? 0, delta, complete);
+      if (result.ok) {
+        durable = result.value;
+        sampleCount += delta.samples.length; eventCount += delta.timerEvents.length;
+      } else lastScheduledMs = -Infinity;
+      return result;
+    });
+    writes = pending.then(() => undefined);
+    return pending;
+  }
+
+  return {
+    dispatch(event) {
+      const previous = phase;
+      phase = ride.dispatch(event).phase;
+      return checkpoint(phase !== previous || phase === 'finalizing');
+    },
+    recordSample(sample) {
+      ride.recordSample(sample);
+      return checkpoint(false);
+    },
+  };
+}

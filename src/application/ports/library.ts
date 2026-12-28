@@ -1,3 +1,6 @@
+import type { LibraryResult } from './library-result';
+export type { LibraryResult } from './library-result';
+import type { RideJournal } from './ride-journal';
 import type { RiderSettings } from '../../domain/profile/rider-settings';
 import type { RoutePoint } from '../../domain/route/route';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
@@ -18,17 +21,13 @@ export type LibraryContent =
   | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string; readonly routeId: string;
       readonly routeVersion: number; readonly blocks: readonly ReplayBlock[] };
 
-type LibraryError = 'invalid-entry' | 'missing-entry' | 'version-conflict' | 'in-use' | 'storage-failed';
-
-export type LibraryResult<T> = { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: { readonly code: LibraryError } };
-
 export interface SavedSettings {
   readonly revision: number;
   readonly settings: RiderSettings;
 }
 
 export interface LibraryRepository {
+  readonly journal: RideJournal;
   loadSettings(): Promise<LibraryResult<SavedSettings | null>>;
   saveSettings(settings: RiderSettings, expectedRevision: number): Promise<LibraryResult<SavedSettings>>;
   list(): Promise<LibraryResult<readonly LibraryItem[]>>;

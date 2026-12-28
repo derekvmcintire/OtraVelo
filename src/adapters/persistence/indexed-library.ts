@@ -3,12 +3,8 @@ import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } fr
 import type { RoutePoint } from '../../domain/route/route';
 import { indexRoute } from '../../domain/route/route';
 
-function request<T>(operation: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    operation.onsuccess = () => resolve(operation.result);
-    operation.onerror = () => reject(operation.error);
-  });
-}
+import { indexedRideJournal } from './indexed-ride-journal';
+import { request, transact } from './indexed-transaction';
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object';
@@ -70,25 +66,12 @@ function repository(db: IDBDatabase): LibraryRepository {
   async function transaction<T>(mode: IDBTransactionMode, action: (
     items: IDBObjectStore, versions: IDBObjectStore, settings: IDBObjectStore,
   ) => Promise<LibraryResult<T>>): Promise<LibraryResult<T>> {
-    try {
-      const tx = db.transaction(['items', 'versions', 'settings'], mode);
-      const committed = new Promise<boolean>(resolve => {
-        tx.oncomplete = () => resolve(true);
-        tx.onabort = () => resolve(false);
-      });
-      try {
-        const result = await action(tx.objectStore('items'), tx.objectStore('versions'), tx.objectStore('settings'));
-        return (await committed) ? result : failure('storage-failed');
-      } catch {
-        tx.abort();
-        return failure('storage-failed');
-      }
-    } catch {
-      return failure('storage-failed');
-    }
+    return transact(db, ['items', 'versions', 'settings'], mode, tx =>
+      action(tx.objectStore('items'), tx.objectStore('versions'), tx.objectStore('settings')));
   }
 
   return {
+    journal: indexedRideJournal(db),
     close: () => db.close(),
     loadSettings: () => transaction('readonly', async (_, __, settings) => {
       const row: unknown = await request(settings.get('rider'));
@@ -167,10 +150,12 @@ function repository(db: IDBDatabase): LibraryRepository {
 
 export async function openIndexedLibrary(name = 'otravelo-library'): Promise<LibraryResult<LibraryRepository>> {
   try {
-    const opening = indexedDB.open(name, 2);
+    const opening = indexedDB.open(name, 3);
     opening.onupgradeneeded = event => {
       const db = opening.result;
-      db.createObjectStore('settings');
+      db.createObjectStore('rides', { keyPath: 'sessionId' });
+      db.createObjectStore('rideChunks', { keyPath: ['sessionId', 'revision'] });
+      if (event.oldVersion < 2) db.createObjectStore('settings');
       if (event.oldVersion >= 1) return;
       db.createObjectStore('items', { keyPath: 'id' });
       const versions = db.createObjectStore('versions', { keyPath: ['id', 'version'] });

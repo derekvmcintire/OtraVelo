@@ -20,6 +20,7 @@ export interface RideSessionController<Sample extends RideObservation = RideSamp
   dispatch(event: RideSessionEvent): RideSession;
   recordSample(sample: Sample): void;
   getRecordedActivity(): RecordedActivity | null;
+  getRecordingSince(sampleCount: number, eventCount: number): RecordedActivity | null;
 }
 
 export interface ReplayRideSessionController extends RideSessionController<RideObservation> {
@@ -117,6 +118,12 @@ function createRecordingController<Sample extends RideObservation>(
       });
     },
     getRecordedActivity: () => recordedActivity,
+    getRecordingSince(sampleCount, eventCount) {
+      if (!start) return null;
+      return { ...start, ...(snapshot && { profileSnapshot: snapshot }), endedAtMs: recordedActivity?.endedAtMs ?? lastEventMs,
+        activeDurationMs: session.activeElapsedMs, samples: structuredClone(samples.slice(sampleCount)),
+        timerEvents: timerEvents.slice(eventCount) };
+    },
   };
 }
 
