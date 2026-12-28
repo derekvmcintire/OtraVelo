@@ -77,7 +77,13 @@ Route identity is separate from a rider's position. A section represents a range
 | WorkoutCursor | status (none/active/complete), active elapsed workout time, interval index, in-interval time, current targetScale | Time advances only while ride active; complete flag does not complete ride session |
 | IntensityChange | timestamp/active offset, previous and new scale, effective remaining interval/targets | Affects only current/future targets; previous actual observations unchanged |
 
-Replay smoothing uses deterministic averaging of successive source intervals; stopped time removed but valid coasting remains. NP uses its own rolling metric algorithm; do not use NP to generate block targets. Final partial block and missing-value policy must be explicit.
+Replay uses successive 30-second blocks by default and retains the true duration of the final partial block. Source coverage runs from the first record timestamp to the last, with no extrapolation past the end. Timestamps must be ordered and present. At a duplicate timestamp, the last record supplies the following interval.
+
+FIT timer transitions remove stopped time at the event timestamps. A fresh record with zero speed and no positive cadence or power also marks stopped time. Missing speed alone cannot establish a stop, and a moving zero-watt observation counts. A record applies forward until the next record or for at most five seconds. Timer transitions clear any held power, so a restart between records waits for fresh data. Missing or stale power keeps its active time but contributes no weight to the block average. A block with no usable power has an unavailable target. A block with partial coverage uses the duration-weighted mean of its usable power.
+
+Preview metrics use the generated block durations and targets after scaling. Recorded metrics use selected power on the active ride timeline. The five-second hold for recorded power is reduced by the observation age at capture. The caller supplies the ride's FTP snapshot for recorded metrics.
+
+Both paths use duration-weighted average power (AP) over covered time. Normalized power (NP) is the fourth root of the mean fourth power of complete 30-second rolling means, using time-weighted one-second bins. Missing power restarts the rolling window. NP is unavailable without a full window. Intensity factor (IF) is NP divided by FTP, and training stress score (TSS) is covered hours × IF² × 100. IF and TSS are unavailable without NP and a positive FTP.
 
 A single custom interval is sufficient for a constant target. Preserve percentages in saved definitions, resolving them against the active-session FTP. Recalculate plan preview when preparation settings change; actual historical metrics use the session's recorded data and FTP snapshot.
 
