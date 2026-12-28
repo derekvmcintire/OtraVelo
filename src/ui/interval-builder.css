@@ -1,0 +1,14 @@
+.interval-builder { max-width: 58rem; margin: 2rem auto; padding: 0 1.5rem; color: #20352f; font: 1rem/1.45 system-ui, sans-serif; }
+.interval-builder a { color: #176451; }
+.interval-builder h1 { font-size: 2.25rem; margin: .55em 0; }
+.interval-builder fieldset { margin: 0; padding: 0; border: none; }
+.workout-fields, .interval-fields, .row-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.interval-builder label, .workout-fields span { display: grid; gap: .3rem; }
+.interval-builder input, .interval-builder select, .interval-builder button { font: inherit; padding: .4rem .6rem; border: 1px solid #a6b7ae; border-radius: .35rem; background: white; }
+.interval-fields input { width: 7rem; }
+.interval-builder ol { padding-left: 2rem; }
+.interval-builder li { border-top: 1px solid #c6d4cb; margin-bottom: 1rem; padding: .7rem .5rem; }
+.row-actions { margin-top: .7rem; gap: .5rem; }
+.interval-builder button { cursor: pointer; }
+.interval-builder .save-workout { background: #155643; color: white; }
+.interval-builder output { margin-left: 1rem; }

@@ -1,3 +1,4 @@
+import { validInterval } from '../../domain/workout/custom-intervals';
 import { validRiderSettings } from '../../domain/profile/rider-settings';
 import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
 import type { RoutePoint } from '../../domain/route/route';
@@ -47,9 +48,7 @@ function validContent(value: unknown): value is LibraryContent {
         && indexRoute(value.points).ok;
     case 'workout':
       if (value.type === 'custom') {
-        return Array.isArray(value.intervals) && value.intervals.length > 0 && value.intervals.every(interval =>
-          object(interval) && validDuration(interval.durationMs) && nonnegative(interval.target)
-          && (interval.unit === 'watts' || interval.unit === 'percent-ftp'));
+        return Array.isArray(value.intervals) && value.intervals.length > 0 && value.intervals.every(validInterval);
       }
       return value.type === 'replay' && validId(value.sourceId) && validId(value.routeId) && validVersion(value.routeVersion)
         && Array.isArray(value.blocks) && value.blocks.length > 0 && value.blocks.every(block =>
