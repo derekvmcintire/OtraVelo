@@ -24,19 +24,19 @@ Count time spent explaining, unblocking, reviewing, manually correcting and veri
 
 Start with one label such as `v1` for the current skill set. Use separate labels for materially different models, effort settings or task types when comparing. Keep a one-line note mapping a label to the skill revision, model, settings and repo revision. Keep benchmark labels separate from real work.
 
-For the first five software tickets, try the manual path. At merge or abandonment, record one outcome and your cumulative active minutes. This works in a desktop client, an IDE or a CLI. The tracker uses Python 3 and its standard library. Run examples from the directory containing the script or adjust its path.
+For the first five software tickets, try the manual path. At merge or abandonment, record one outcome and your cumulative active minutes. This works in a desktop client, an IDE or a CLI. The tracker uses Python 3 and its standard library. Run the examples from the repository root.
 
 ```bash
-python3 cc_eval.py mark v1 CC-01 first 6
-python3 cc_eval.py mark v1 CC-02 reworked 12
-python3 cc_eval.py mark v1 CC-03 blocked 1
-python3 cc_eval.py report v1
+python3 tools/cc_eval.py mark v1 CC-01 first 6
+python3 tools/cc_eval.py mark v1 CC-02 reworked 12
+python3 tools/cc_eval.py mark v1 CC-03 blocked 1
+python3 tools/cc_eval.py report v1
 ```
 
-These are sample entries. Use a disposable database to practice, for example `python3 cc_eval.py --db demo.sqlite3 mark demo CC-01 first 6`. Pass the same database option before each subcommand.
+These are sample entries. Use a disposable database to practice, for example `python3 tools/cc_eval.py --db demo.sqlite3 mark demo CC-01 first 6`. Pass the same database option before each subcommand.
 
 - `first` and `reworked` mean accepted. Use `abandoned` when work ends without acceptance. Use `open` for incomplete work and `blocked` for an external dependency. Never grade deferred hardware work as a software failure.
-- Repeating `mark` replaces the outcome and cumulative minutes for that label and ticket. A later defect can be recorded with `python3 cc_eval.py mark v1 CC-02 reworked 12 --defect yes`. The flag persists until explicitly changed. Track work on a new bug fix as a separate ticket.
+- Repeating `mark` replaces the outcome and cumulative minutes for that label and ticket. A later defect can be recorded with `python3 tools/cc_eval.py mark v1 CC-02 reworked 12 --defect yes`. The flag persists until explicitly changed. Track work on a new bug fix as a separate ticket.
 - The local database defaults to `~/.local/state/cc-evals/metrics.sqlite3`. Use one stable ticket ID across worktrees and sessions. No GitHub access or model call is required to mark or report.
 
 ## 3. Optional automatic capture in a CLI workflow
@@ -45,10 +45,10 @@ When you already run the agent through Codex CLI, pipe each live invocation thro
 
 ```bash
 set -o pipefail
-codex exec --json '$cc-work CC-04 local' | python3 cc_eval.py capture v1 CC-04
+codex exec --json '$start-work CC-04 local' | python3 tools/cc_eval.py capture v1 CC-04
 # When accepted, record your actual outcome and total human minutes.
-python3 cc_eval.py mark v1 CC-04 first 5
-python3 cc_eval.py report v1
+python3 tools/cc_eval.py mark v1 CC-04 first 5
+python3 tools/cc_eval.py report v1
 ```
 
 The example invokes real model work under the CLI’s configured permissions. Use your existing permission settings. The collector itself launches no model, posts nothing and grants no access. It shows the last assistant message, discards raw events and stores aggregate usage, timing and identifiers locally. It can be added at the runner level if you already have an orchestrator. No collector prompt is needed.
