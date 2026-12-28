@@ -1,0 +1,30 @@
+body:has(.route-library) { margin: 0; background: #f7f8f4; }
+.route-library { color: #20352f; font: 16px/1.45 system-ui, sans-serif; }
+.route-library a { color: #146452; }
+.route-library header { background: #143d34; color: #fff; padding: 0 5vw; min-height: 64px; display: flex; align-items: center; gap: 3rem; }
+.route-library header a { color: white; text-decoration: none; }
+.route-library nav { display: flex; gap: 1.6rem; }
+.route-library nav [aria-current] { border-bottom: 2px solid #e7c777; }
+.route-library .brand { font-size: 1.45rem; font-weight: 750; }
+.route-library main { max-width: 1130px; margin: 2rem auto; padding: 0 4vw; }
+.route-library h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.045em; margin: 0 0 1.4rem; }
+.library-layout { display: grid; grid-template-columns: minmax(13rem, .9fr) minmax(0, 2.4fr); gap: 1.4rem; align-items: start; }
+.library-layout aside, .library-layout section { background: white; border: 1px solid #d4dfd7; border-radius: .8rem; padding: 1.35rem; }
+.library-layout h2 { margin: 0 0 1rem; overflow-wrap: anywhere; }
+.library-layout aside h2 { font-size: 1.1rem; }
+.library-layout ul { padding: 0; margin: 0 0 1.2rem; list-style: none; }
+.library-layout li a { display: block; padding: .8rem; color: inherit; text-decoration: none; border-radius: .4rem; overflow-wrap: anywhere; }
+.library-layout li [aria-current] { background: #e5eee7; font-weight: 650; }
+.library-layout small { display: block; color: #4e655a; font-weight: 400; }
+.library-layout .import-file { position: relative; display: inline-block; padding: .45rem .8rem; border: 1px solid #587669; border-radius: .35rem; overflow: hidden; }
+.library-layout .import-file:focus-within { outline: 3px solid #205ee8; }
+.library-layout input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.course-trace { background-color: #edf2ec; background-image: linear-gradient(#dce6da 1px, transparent 1px), linear-gradient(90deg, #dce6da 1px, transparent 1px); background-size: 30px 30px; border-radius: .45rem; overflow: hidden; }
+.course-trace canvas { width: 100%; height: auto; display: block; }
+.course-trace p { padding: 1rem; }
+.course-stats, .ride-options { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.course-stats { padding: 1.2rem 0; color: #52665b; font-size: .85rem; }
+.course-stats strong { display: block; color: #20352f; font-size: 1.1rem; }
+.library-layout .primary, .ride-options button { display: inline-block; padding: .65rem 1rem; font: inherit; border: 0; border-radius: .35rem; cursor: pointer; background: #175c49; color: white; text-decoration: none; }
+.ride-options button:disabled { background: #e5e8e4; color: #59665e; cursor: default; }
+@media (max-width: 680px) { .library-layout { grid-template-columns: 1fr; } .route-library header { gap: 1.2rem; } }

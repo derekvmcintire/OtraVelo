@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite in Chrome. The initial screen provides read-only Bluetooth diagnostics. Select a device in Chrome to grant access and inspect the connection and supported services. The list covers six standard services: Fitness Machine, Cycling Power, Cycling Speed and Cadence, Heart Rate, Device Information, and Battery. Disconnect ends the connection and keeps the last service results visible.
+Open the local URL printed by Vite in Chrome. The route library opens with Juniper Loop. Import a local FIT or GPX file to preview its course and choose a compatible ride type. Open Bluetooth diagnostics from the library navigation. Select a device in Chrome to grant access and inspect the connection and supported services. The list covers six standard services: Fitness Machine, Cycling Power, Cycling Speed and Cadence, Heart Rate, Device Information, and Battery. Disconnect ends the connection and keeps the last service results visible.
 
 ## Verification
 

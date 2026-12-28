@@ -87,6 +87,7 @@ export function App({ diagnostic }: { diagnostic: BluetoothDiagnostic }): ReactE
         )}
         {report.services !== null && report.connection === 'disconnected' && <p>Results from the last connection.</p>}
       </div>
+      <a href="./">Back to route library</a>
     </main>
   );
 }
