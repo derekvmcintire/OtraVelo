@@ -2,31 +2,12 @@ import { calculatePowerMetrics } from '../../domain/power/power-metrics';
 import type { PowerMetrics } from '../../domain/power/power-metrics';
 import { maxPowerHoldMs } from '../../domain/power/power-trace';
 import type { PowerSpan } from '../../domain/power/power-trace';
-import type { Clock } from '../ports/clock';
+import type { RideClock } from '../ports/clock';
+import type { RecordedActivity, RecordedRideSample, RecordedTimerEvent, RideSample } from '../ports/recorded-activity';
 import { prepareRideSession, transitionRideSession } from '../../domain/session/ride-session';
 import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
 
-export interface RideSample {
-  /** Observation time in the same monotonic clock as the ride. */
-  readonly observedAtMs: number;
-  readonly selectedPowerW: number | null;
-  readonly cadenceRpm: number | null;
-  readonly heartRateBpm: number | null;
-  readonly plannedTargetW: number | null;
-}
-
-export interface RecordedRideSample extends RideSample {
-  readonly activeOffsetMs: number;
-  readonly wallOffsetMs: number;
-}
-
-export interface RecordedActivity {
-  /** Monotonic times. Offsets in samples are relative to this ride's start. */
-  readonly startedAtMs: number;
-  readonly endedAtMs: number;
-  readonly activeDurationMs: number;
-  readonly samples: readonly RecordedRideSample[];
-}
+export type { RecordedActivity, RecordedRideSample, RideSample } from '../ports/recorded-activity';
 
 export interface RideSessionController {
   dispatch(event: RideSessionEvent): RideSession;
@@ -35,23 +16,33 @@ export interface RideSessionController {
 }
 
 export function createRideSessionController(
-  clock: Clock,
+  clock: RideClock,
   workoutDurationMs: number | null,
 ): RideSessionController {
   let session = prepareRideSession(workoutDurationMs);
   let lastEventMs = clock.nowMs();
-  let startedAtMs: number | null = null;
+  let start: Pick<RecordedActivity, 'startedAtMs' | 'startedAtUtcMs'> | null = null;
   let recordedActivity: RecordedActivity | null = null;
   const samples: RecordedRideSample[] = [];
+  const timerEvents: RecordedTimerEvent[] = [];
 
   function dispatch(event: RideSessionEvent): RideSession {
     const nowMs = clock.nowMs();
     const next = transitionRideSession(session, event, nowMs - lastEventMs);
     if (session.phase === 'preparing' && next.phase === 'active') {
-      startedAtMs = nowMs;
+      start = { startedAtMs: nowMs, startedAtUtcMs: clock.nowUtcMs() };
     }
-    if (session.phase !== 'finalizing' && next.phase === 'finalizing' && startedAtMs !== null) {
-      recordedActivity = { startedAtMs, endedAtMs: nowMs, activeDurationMs: next.activeElapsedMs, samples };
+    if (start !== null && session.phase !== next.phase) {
+      if (next.phase === 'active' || session.phase === 'active') {
+        timerEvents.push({
+          type: next.phase === 'active' ? 'start' : 'stop',
+          wallOffsetMs: nowMs - start.startedAtMs,
+          sampleCount: samples.length,
+        });
+      }
+      if (next.phase === 'finalizing') {
+        recordedActivity = { ...start, endedAtMs: nowMs, activeDurationMs: next.activeElapsedMs, samples, timerEvents };
+      }
     }
     lastEventMs = nowMs;
     session = next;
@@ -61,13 +52,13 @@ export function createRideSessionController(
   return {
     dispatch,
     recordSample(sample) {
-      if (session.phase !== 'active' || startedAtMs === null) return;
+      if (session.phase !== 'active' || start === null) return;
 
       dispatch({ type: 'tick' });
       samples.push({
         ...sample,
         activeOffsetMs: session.activeElapsedMs,
-        wallOffsetMs: lastEventMs - startedAtMs,
+        wallOffsetMs: lastEventMs - start.startedAtMs,
       });
     },
     getRecordedActivity: () => recordedActivity,

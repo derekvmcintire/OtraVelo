@@ -1,0 +1,31 @@
+export interface RideSample {
+  /** Observation time in the same monotonic clock as the ride. */
+  readonly observedAtMs: number;
+  readonly selectedPowerW: number | null;
+  readonly cadenceRpm: number | null;
+  readonly heartRateBpm: number | null;
+  readonly plannedTargetW: number | null;
+}
+
+export interface RecordedRideSample extends RideSample {
+  readonly activeOffsetMs: number;
+  readonly wallOffsetMs: number;
+}
+
+export interface RecordedTimerEvent {
+  readonly type: 'start' | 'stop';
+  readonly wallOffsetMs: number;
+  /** Number of samples recorded before this transition, including at the same clock time. */
+  readonly sampleCount: number;
+}
+
+export interface RecordedActivity {
+  /** Monotonic times. Offsets in samples and timer events are relative to this ride's start. */
+  readonly startedAtMs: number;
+  readonly endedAtMs: number;
+  /** UTC anchor for the monotonic recording timeline. */
+  readonly startedAtUtcMs: number;
+  readonly activeDurationMs: number;
+  readonly samples: readonly RecordedRideSample[];
+  readonly timerEvents: readonly RecordedTimerEvent[];
+}
