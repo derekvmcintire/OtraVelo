@@ -1,6 +1,6 @@
 # Cycling Companion · Execution workflow
 
-Use one command for the daily loop. **One ticket produces one reviewable change.** The agent can take it through a draft PR. You decide what merges, what changes the product and when to use physical equipment.
+Use one command for the daily loop. **One ticket per change is the default.** An explicit bundle can put related software tickets in one reviewable change. The agent can take it through a draft PR. You decide what merges, what changes the product and when to use physical equipment.
 
 The four repository skills below support the 34-ticket MVP.
 
@@ -10,18 +10,19 @@ The four repository skills below support the 34-ticket MVP.
 |---|---|---|
 | Start | `$cc-queue next` | One recommendation, its prerequisites and the nearest blocker |
 | Build | `$start-work CC-04 draft` | Focused change, tests, self-review, linked draft PR and one short handoff |
+| Bundle | `$start-work bundle CC-09 CC-10 draft` | One draft PR with evidence and a closing reference for each ticket |
 | Inspect | `$cc-review CC-04` | Read-only findings on the current PR revision |
 | Revise | `$start-work CC-04 revise draft. Address the delayed acknowledgment finding only.` | Regression test, fix and updated evidence on the same PR |
 | Accept | Review the diff and current CI, then merge in GitHub | The next dependency becomes eligible |
 | Repeat | `$start-work next draft` | Next eligible ticket, or a clear reason to resume existing work |
 | Prove a milestone | `$cc-checkpoint session` | End-to-end evidence and remaining gaps |
 
-Run **one** work prompt per ticket. Queue inspection, separate review and checkpoints are available when useful. A routine ticket needs neither a planning meeting nor a separate reviewer session. Use a fresh review for complex state transitions, calculations, persistence and trainer behavior.
+Run one work prompt per ticket or explicit bundle. In a bundle, implement selected dependencies in order and verify external prerequisites before starting. For example, CC-09 and CC-10 can share one PR after CC-07 lands. Queue inspection, separate review and checkpoints are available when useful. A routine ticket needs neither a planning meeting nor a separate reviewer session. Use a fresh review for complex state transitions, calculations, persistence and trainer behavior.
 
 ## Repository skills
 
 - [cc-queue](../.agents/skills/cc-queue/SKILL.md) selects eligible work and seeds missing issues.
-- [start-work](../.agents/skills/start-work/SKILL.md) implements one ticket. Add `draft` to publish a draft PR.
+- [start-work](../.agents/skills/start-work/SKILL.md) implements a ticket or an explicit bundle. Add `draft` to publish a draft PR.
 - [cc-review](../.agents/skills/cc-review/SKILL.md) reviews the current PR revision.
 - [cc-checkpoint](../.agents/skills/cc-checkpoint/SKILL.md) verifies a named milestone.
 
@@ -60,7 +61,9 @@ Record an ADR only for changes to layer boundaries, persisted formats, trainer s
 Closes #<actual-issue-number>
 ```
 
-**Before merging**, verify the issue is covered, evidence matches the latest commit, required checks passed and the diff contains only expected changes. Review any relevant ADR, screenshot or hardware record. Never paste private ride files, precise GPS traces, identifiers or health telemetry into GitHub. Use synthetic artifacts.
+For a bundle, identify the ticket for each evidence row and include one closing line per covered issue.
+
+**Before merging**, verify every linked issue is covered, evidence matches the latest commit, required checks passed and the diff contains only expected changes. Review any relevant ADR, screenshot or hardware record. Never paste private ride files, precise GPS traces, identifiers or health telemetry into GitHub. Use synthetic artifacts.
 
 ### GitHub operations
 
@@ -87,7 +90,7 @@ The issue listing shows an initial page. Expand the query if it hits the limit. 
 - Keep the backlog, tests and PR as durable context. Avoid a second task database, an ongoing chat transcript or generated design notes per ticket.
 - Simulate time in code. Even the one-hour constant-power reference case in CC-10 can use generated input and a single assertion summary. Never send a sample stream to the model.
 - Let CI run unattended. Fetch results once when reviewing. For a failure, read only the failing step. Avoid continuous polling, automatic model runs on every push and unbounded repair loops.
-- Start serially. Once CC-01 lands, CC-02, CC-04 and CC-07 are independent in the graph. Parallelize only when file ownership is separate. Use one branch and worktree per ticket. Recheck against the updated base after a sibling merges.
+- Start serially. Once CC-01 lands, CC-02, CC-04 and CC-07 are independent in the graph. Parallelize only when file ownership is separate. Use one branch and worktree per ticket or explicit bundle. Recheck against the updated base after a sibling merges.
 - Add a deterministic queue helper once repeated lookups justify it. Give it a saved issue snapshot and the backlog as inputs. Return ordered IDs and exclusion reasons. Keep GitHub writes separate. Reuse a workflow runner you already trust.
 
 ## 6. Equipment stays on a separate path
@@ -113,6 +116,8 @@ Use fixtures for GitHub state. These examples check selection, resumption and wr
 | CC-01 and CC-02 merged, equipment unavailable | Skip CC-03 and select CC-04 |
 | Same state, CC-04 has a draft | Offer resume. CC-05 stays blocked. CC-07 is available for an explicitly separate task |
 | CC-04 closed without merge evidence | Flag inconsistency. Keep CC-05 blocked |
+| Bundle CC-09 and CC-10 after CC-07 lands | Implement CC-09 before CC-10. Open one draft with evidence and separate closing lines for both issues |
+| Bundle CC-09 and CC-10 while CC-07 is still a draft | Report CC-07 as the blocker. Make no writes |
 | Seed the same range twice | Second pass creates zero issues and preserves edits |
 | Push succeeded, PR creation timed out | Look up the branch and PR before retrying. End with one PR |
 | Checks pending or skipped | Report the actual state. Never claim a green build |
