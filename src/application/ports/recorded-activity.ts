@@ -1,4 +1,7 @@
+import type { RouteCursor } from '../../domain/route/route-cursor';
+
 export interface RideSample {
+  readonly routePosition?: RouteCursor;
   /** Observation time in the same monotonic clock as the ride. */
   readonly observedAtMs: number;
   readonly selectedPowerW: number | null;
