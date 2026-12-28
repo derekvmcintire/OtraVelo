@@ -54,8 +54,15 @@ it('records selected power separately from the target and finalizes once per rid
 
   expect(result).toEqual({
     startedAtMs: 1_000,
+    startedAtUtcMs: Date.UTC(2000, 0, 1) + 1_000,
     endedAtMs: 8_000,
     activeDurationMs: 6_000,
+    timerEvents: [
+      { type: 'start', wallOffsetMs: 0, sampleCount: 0 },
+      { type: 'stop', wallOffsetMs: 1_000, sampleCount: 1 },
+      { type: 'start', wallOffsetMs: 2_000, sampleCount: 1 },
+      { type: 'stop', wallOffsetMs: 7_000, sampleCount: 2 },
+    ],
     samples: [
       {
         observedAtMs: 1_500, activeOffsetMs: 1_000, wallOffsetMs: 1_000,
@@ -98,6 +105,10 @@ it('keeps missing power distinct from a target when ending a paused ride', () =>
     startedAtMs: 0,
     endedAtMs: 3_000,
     activeDurationMs: 1_000,
+    timerEvents: [
+      { type: 'start', wallOffsetMs: 0, sampleCount: 0 },
+      { type: 'stop', wallOffsetMs: 1_000, sampleCount: 1 },
+    ],
     samples: [{ selectedPowerW: null, plannedTargetW: 200 }],
   });
 }, 1000);
