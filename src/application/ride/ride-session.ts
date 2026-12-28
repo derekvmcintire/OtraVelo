@@ -8,6 +8,7 @@ import { prepareRideSession, transitionRideSession } from '../../domain/session/
 import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
 import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
+import type { TrainerCoordinator } from './trainer-coordinator';
 
 export type { RecordedActivity, RecordedRideSample, RideSample } from '../ports/recorded-activity';
 
@@ -26,14 +27,16 @@ export interface ReplayRideSessionController extends RideSessionController<RideO
 export function createRideSessionController(
   clock: RideClock,
   workoutDurationMs: number | null,
+  trainer?: TrainerCoordinator,
 ): RideSessionController {
-  return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW);
+  return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW, trainer);
 }
 
 export function createReplayRideSessionController(
   clock: RideClock,
   blocks: readonly ReplayBlock[],
   initialIntensityPct = 100,
+  trainer?: TrainerCoordinator,
 ): ReplayRideSessionController {
   const plan = blocks.map(block => ({ ...block }));
   const durationMs = plan.reduce((total, block) => total + block.durationMs, 0);
@@ -47,7 +50,7 @@ export function createReplayRideSessionController(
       if (workout.elapsedMs < blockEndMs) return block.targetW;
     }
     return null;
-  });
+  }, trainer);
 
   return {
     ...ride,
@@ -61,6 +64,7 @@ function createRecordingController<Sample extends RideObservation>(
   clock: RideClock,
   workoutDurationMs: number | null,
   resolveTargetW: (sample: Sample, session: RideSession) => number | null,
+  trainer?: TrainerCoordinator,
 ): RideSessionController<Sample> {
   let session = prepareRideSession(workoutDurationMs);
   let lastEventMs = clock.nowMs();
@@ -89,6 +93,7 @@ function createRecordingController<Sample extends RideObservation>(
     }
     lastEventMs = nowMs;
     session = next;
+    trainer?.observeRide(next);
     return session;
   }
 
