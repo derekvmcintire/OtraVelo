@@ -144,6 +144,44 @@ stateDiagram-v2
 
 Model hardware connection failure as a separate condition, not a normal terminal session lifecycle transition. A validated fallback may suspend control/virtual advancement and mark invalid data; whether active time continues or requires rider action is a technical and UX decision. Do not silently fabricate values or reapply unexpected commands. Manual pause/resume is the normal user-driven lifecycle, not automatic pausing due to zero cadence.
 
+### Virtual motion
+
+Each step takes the previous virtual speed, elapsed time up to 1 s, measured power, signed route grade, rider mass, bike mass and bike type. Split longer intervals at simulation and input boundaries. The model uses 97% drivetrain efficiency, still air at 1.225 kg/m³ and gravity at 9.80665 m/s². Grade is rise over run, so `θ = atan(gradeRatio)`. The combined mass `m` includes both rider and bike. Preset version 1 uses illustrative coefficients for bike, tires and riding position. Entered masses are independent of the preset.
+
+| Bike type | Drag area (m²) | Rolling resistance ratio |
+|---|---:|---:|
+| Road | 0.32 | 0.004 |
+| TT | 0.25 | 0.004 |
+| Mountain | 0.50 | 0.010 |
+| Gravel | 0.40 | 0.007 |
+| Track | 0.28 | 0.003 |
+| Fat | 0.55 | 0.015 |
+
+For starting speed `u`, solve for ending speed `v` using the implicit force balance below. `Δt` is in seconds, `P` is measured watts, `η` is drivetrain efficiency, `ρ` is air density, `Crr` is rolling resistance ratio and `CdA` is drag area.
+
+```text
+R = m g (sin θ + Crr cos θ)
+D = ρ CdA / 2
+v (v − u + Δt (R + D v²) / m) = Δt η P / m
+distance = Δt (u + v) / 2
+```
+
+The step solves for the positive speed when forward motion is possible and otherwise returns zero speed. With zero power, a descent can accelerate the rider if gravity exceeds rolling resistance. Evaluating the force balance at the ending speed and solving without dividing by speed keeps launch and coasting stable near rest. The distance uses the mean of the starting and ending speeds as a step approximation. Missing measured power returns `missing-measured-power` for a positive-duration step. An actual zero-watt reading allows coasting. The caller supplies a finite grade and owns the policy for unavailable grade or power.
+
+Reference cases use a 1 s step, 75 kg rider and 8 kg road bike unless specified. The positive speeds were checked by solving the cubic independently with Newton's method and applying the distance equation. The near-stop case uses the zero floor.
+
+| Case | Start (m/s) | Power (W) | Grade | End (m/s) | Distance (m) |
+|---|---:|---:|---:|---:|---:|
+| Flat | 8 | 200 | 0% | 8.094785873 | 8.047392936 |
+| Climb | 8 | 200 | +6% | 7.548584031 | 7.774292015 |
+| Descent | 8 | 200 | −6% | 8.642268526 | 8.321134263 |
+| Flat coast | 8 | 0 | 0% | 7.816494753 | 7.908247377 |
+| Downhill coast from rest | 0 | 0 | −6% | 0.547478747 | 0.273739374 |
+| Powered uphill start | 0 | 200 | +6% | 1.245887418 | 0.622943709 |
+| Heavier bike on a climb (18 kg bike) | 8 | 200 | +6% | 7.530964414 | 7.765482207 |
+| TT bike on flat | 8 | 200 | 0% | 8.126554652 | 8.063277326 |
+| Near stop | 0.0000000001 | 0 | 0% | 0 | 0.00000000005 |
+
 ### Key orthogonal state rules
 
 1. Workout complete changes workout status, not session lifecycle. The user continues riding freely.
