@@ -66,6 +66,10 @@ GPX import may omit activity-specific observations and produce a route directly 
 
 Route identity is separate from a rider's position. A section represents a range on a route—not a mutable copied course that overwrites the source. Direction may reverse at endpoint; absolute cumulative session distance always increases during virtual motion, while route-coordinate offset decreases. On a closed selection, wrap continuously. The closure tolerance is a validated, versioned route-processing rule.
 
+Route processing version 1 indexes each continuous segment by horizontal great-circle distance. Consecutive coincident points share one distance entry and keep the first known elevation. Sections use distance offsets on that index and interpolate their endpoints, taking the shortest longitude change across the antimeridian. A selection is closed when its endpoint gap is at most 10 m and at most 10% of its selected length.
+
+Grade is elevation change over a 30 m window centered at the sample and clipped to the source segment. An elevation gap anywhere in that window yields an unknown grade. Juniper Loop is the original synthetic built-in course.
+
 ## 5. Workouts and prescriptions
 
 | Entity | Proposed fields | Invariants |
