@@ -6,19 +6,62 @@ import type { RideClock } from '../ports/clock';
 import type { RecordedActivity, RecordedRideSample, RecordedTimerEvent, RideSample } from '../ports/recorded-activity';
 import { prepareRideSession, transitionRideSession } from '../../domain/session/ride-session';
 import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
+import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
+import type { ReplayBlock } from '../../domain/workout/replay-blocks';
 
 export type { RecordedActivity, RecordedRideSample, RideSample } from '../ports/recorded-activity';
 
-export interface RideSessionController {
+type RideObservation = Omit<RideSample, 'plannedTargetW'>;
+
+export interface RideSessionController<Sample extends RideObservation = RideSample> {
   dispatch(event: RideSessionEvent): RideSession;
-  recordSample(sample: RideSample): void;
+  recordSample(sample: Sample): void;
   getRecordedActivity(): RecordedActivity | null;
+}
+
+export interface ReplayRideSessionController extends RideSessionController<RideObservation> {
+  setIntensityPct(intensityPct: number): void;
 }
 
 export function createRideSessionController(
   clock: RideClock,
   workoutDurationMs: number | null,
 ): RideSessionController {
+  return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW);
+}
+
+export function createReplayRideSessionController(
+  clock: RideClock,
+  blocks: readonly ReplayBlock[],
+  initialIntensityPct = 100,
+): ReplayRideSessionController {
+  const plan = blocks.map(block => ({ ...block }));
+  const durationMs = plan.reduce((total, block) => total + block.durationMs, 0);
+  let scaledBlocks = scaleReplayBlocks(plan, initialIntensityPct);
+  const ride = createRecordingController<RideObservation>(clock, durationMs, (_, { workout }) => {
+    if (workout?.status !== 'active') return null;
+
+    let blockEndMs = 0;
+    for (const block of scaledBlocks) {
+      blockEndMs += block.durationMs;
+      if (workout.elapsedMs < blockEndMs) return block.targetW;
+    }
+    return null;
+  });
+
+  return {
+    ...ride,
+    setIntensityPct(intensityPct) {
+      scaledBlocks = scaleReplayBlocks(plan, intensityPct);
+    },
+  };
+}
+
+function createRecordingController<Sample extends RideObservation>(
+  clock: RideClock,
+  workoutDurationMs: number | null,
+  resolveTargetW: (sample: Sample, session: RideSession) => number | null,
+): RideSessionController<Sample> {
   let session = prepareRideSession(workoutDurationMs);
   let lastEventMs = clock.nowMs();
   let start: Pick<RecordedActivity, 'startedAtMs' | 'startedAtUtcMs'> | null = null;
@@ -57,6 +100,7 @@ export function createRideSessionController(
       dispatch({ type: 'tick' });
       samples.push({
         ...sample,
+        plannedTargetW: resolveTargetW(sample, session),
         activeOffsetMs: session.activeElapsedMs,
         wallOffsetMs: lastEventMs - start.startedAtMs,
       });

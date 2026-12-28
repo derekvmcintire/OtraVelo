@@ -22,6 +22,18 @@ export interface ReplayBlock {
   readonly targetW: number | null;
 }
 
+export function scaleReplayBlocks(blocks: readonly ReplayBlock[], scalePct: number): ReplayBlock[] {
+  if (!Number.isFinite(scalePct) || scalePct < 0) {
+    throw new RangeError('Replay scale must be finite and non-negative');
+  }
+
+  const factor = scalePct / 100;
+  return blocks.map(({ durationMs, targetW }) => ({
+    durationMs,
+    targetW: targetW === null ? null : targetW * factor,
+  }));
+}
+
 type ReplayResult =
   | { readonly ok: true; readonly value: readonly ReplayBlock[] }
   | { readonly ok: false; readonly error: { readonly code: 'invalid-replay-timing' | 'invalid-block-duration' } };
