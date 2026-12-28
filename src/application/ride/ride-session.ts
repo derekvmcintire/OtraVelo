@@ -1,3 +1,7 @@
+import { calculatePowerMetrics } from '../../domain/power/power-metrics';
+import type { PowerMetrics } from '../../domain/power/power-metrics';
+import { maxPowerHoldMs } from '../../domain/power/power-trace';
+import type { PowerSpan } from '../../domain/power/power-trace';
 import type { Clock } from '../ports/clock';
 import { prepareRideSession, transitionRideSession } from '../../domain/session/ride-session';
 import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
@@ -68,4 +72,22 @@ export function createRideSessionController(
     },
     getRecordedActivity: () => recordedActivity,
   };
+}
+
+function* recordedPowerSpans(activity: RecordedActivity): Iterable<PowerSpan> {
+  const { startedAtMs, samples, activeDurationMs } = activity;
+  yield { durationMs: samples[0]?.activeOffsetMs ?? activeDurationMs, powerW: null };
+
+  for (const [index, sample] of samples.entries()) {
+    const nextOffsetMs = samples[index + 1]?.activeOffsetMs ?? activeDurationMs;
+    const durationMs = nextOffsetMs - sample.activeOffsetMs;
+    const observationAgeMs = Math.max(0, startedAtMs + sample.wallOffsetMs - sample.observedAtMs);
+    const freshDurationMs = Math.min(durationMs, Math.max(0, maxPowerHoldMs - observationAgeMs));
+    yield { durationMs: freshDurationMs, powerW: sample.selectedPowerW };
+    yield { durationMs: durationMs - freshDurationMs, powerW: null };
+  }
+}
+
+export function summarizeRecordedPower(activity: RecordedActivity, rideFtpW: number | null): PowerMetrics {
+  return calculatePowerMetrics(recordedPowerSpans(activity), rideFtpW);
 }
