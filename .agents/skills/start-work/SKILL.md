@@ -3,7 +3,7 @@ name: start-work
 description: Implement, resume or revise an OtraVelo ticket, or work through named tickets or the next eligible GitHub issues in succession with one draft PR per ticket.
 ---
 
-For one ticket, accept a CC ID, a GitHub issue number or `next` (default). For a sequence, accept a list or a count as described under Bundle mode. Resolve issue numbers from their actual titles. Use the [queue rules](../cc-queue/SKILL.md) for eligibility and resumption.
+For one ticket, accept a CC ID, a GitHub issue number or `next` (default). For a sequence, accept a list, a count or `until blocked` as described under Bundle mode. Resolve issue numbers from their actual titles. Use the [queue rules](../cc-queue/SKILL.md) for eligibility and resumption.
 
 A single ticket defaults to `local`. A sequence defaults to `draft`. Honor an explicit mode in either case. `plan` is read-only. `local` keeps work local. `draft` authorizes committing the scoped changes, pushing the ticket branch and creating or updating its draft PR. Merge, release and device access require separate authorization.
 
@@ -17,10 +17,14 @@ A single ticket defaults to `local`. A sequence defaults to `draft`. Honor an ex
 
 ## Bundle mode
 
-- **Count.** `$start-work 4 tickets` requests the next four eligible software tickets. A count must be a positive integer followed by `ticket` or `tickets`. A bare number still identifies a GitHub issue. Before each pick, refresh GitHub issue and PR state and use the queue rules to select the first eligible backlog row. Skip existing PRs and in-progress work when selecting fresh tickets. Stop at the requested number of distinct tickets started, or when the queue has no eligible issue left. In `plan` mode, preview up to that many eligible tickets.
+For automatic selection (count or `until blocked`), refresh GitHub issue and PR state before each pick. Scan in backlog order for the first eligible software ticket, continuing past blocked rows, existing PRs, in-progress work and tickets already attempted in this run. In `plan` mode, preview the same selection from the current snapshot.
+
+- **Count.** `$start-work 4 tickets` requests up to four distinct eligible tickets. A count must be a positive integer followed by `ticket` or `tickets`. A bare number still identifies a GitHub issue. Stop after starting the requested count or exhausting the queue.
+- **Until blocked.** `$start-work until blocked` has no ticket count. Deliver each eligible ticket in turn. Stop when a full scan finds no further eligible ticket. If queue state cannot be verified, report the interruption.
 - **List.** `$start-work bundle CC-02 CC-04` or `$start-work CC-02 CC-04` requests only the named tickets, in the given order. Resolve CC IDs and issue numbers to distinct issues. Process each once. Recheck each ticket when its turn arrives. Use `resume` or `revise` for matching existing work. Record missing, blocked, completed or conflicting entries and continue with the others.
 - **Execution.** Finish the single-ticket workflow for each pick before starting the next. Start each new branch and worktree from the current remote default branch. In draft mode, deliver one draft PR per ticket, with its own evidence and closing reference. Software prerequisites must have landed even when both tickets were requested together. Bench and Live tickets follow the equipment workflow.
-- **Completion.** Keep a failed ticket’s work isolated and continue with eligible tickets while the queue and repository state can be verified. Give one final report with the requested and delivered totals, each issue’s outcome and handoff details, and the reasons for skips or a shortfall. End at the requested scope without waiting for merges.
+- **Completion.** Keep a failed ticket’s work isolated and continue with eligible tickets while the queue and repository state can be verified. Give one final report with the delivered total (and requested count, if any), each issue’s outcome and handoff details, and reasons for skips or a shortfall. End at the requested scope without waiting for merges.
+- **Which merges unlock work.** In the final `until blocked` report, use the last verified queue state to list each software ticket that would become eligible after specific open PRs merge into the default branch. Link the issue and every PR still required, including PRs that predate this run. Group prerequisites that must land together. Check all other queue rules before calling a ticket unlocked. If no combination of current PRs suffices, say so and identify the remaining blocker, even when this run opened zero drafts.
 
 ```text
 $start-work CC-01 draft

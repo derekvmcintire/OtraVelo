@@ -11,6 +11,7 @@ The four repository skills below support the 34-ticket MVP.
 | Start | `$cc-queue next` | One recommendation, its prerequisites and the nearest blocker |
 | Build | `$start-work CC-04 draft` | Focused change, tests, self-review, linked draft PR and one short handoff |
 | Pick from GitHub | `$start-work 4 tickets` | Work through up to four eligible issues in backlog order, open a draft PR for each and give one report |
+| Work until blocked | `$start-work until blocked` | Skip blocked issues and open one draft per eligible ticket. The final report links each next ticket to the PRs that must merge to unlock it |
 | Work a list | `$start-work bundle CC-02 CC-04` | Work through the named tickets in order and report each draft PR or blocker |
 | Inspect | `$cc-review CC-04` | Read-only findings on the current PR revision |
 | Revise | `$start-work CC-04 revise draft. Address the delayed acknowledgment finding only.` | Regression test, fix and updated evidence on the same PR |
@@ -23,7 +24,7 @@ Before each pick, check which prerequisites have landed. For example, a run can 
 ## Repository skills
 
 - [cc-queue](../.agents/skills/cc-queue/SKILL.md) selects eligible work and seeds missing issues.
-- [start-work](../.agents/skills/start-work/SKILL.md) defaults to local work for a single ticket and draft PRs for a list or count. Use `plan` to preview either request.
+- [start-work](../.agents/skills/start-work/SKILL.md) defaults to local work for a single ticket and draft PRs for a list, count or `until blocked` run. Use `plan` to preview the selection.
 - [cc-review](../.agents/skills/cc-review/SKILL.md) reviews the current PR revision.
 - [cc-checkpoint](../.agents/skills/cc-checkpoint/SKILL.md) verifies a named milestone.
 
@@ -116,6 +117,7 @@ Use fixtures for GitHub state. These examples check selection, resumption and wr
 | Same state, CC-04 has a draft | Offer resume. CC-05 stays blocked. CC-07 is available for an explicitly separate task |
 | CC-04 closed without merge evidence | Flag inconsistency. Keep CC-05 blocked |
 | `4 tickets` with only CC-01 merged, all remaining issues open and unclaimed | Open separate drafts for CC-02, CC-04 and CC-07 in order. Report 3 of 4 and why nothing else qualifies |
+| `until blocked` with CC-01, CC-02, CC-04 and CC-05 merged, an existing draft for CC-06, and all other software issues open and unclaimed | Pass over blocked rows and draft CC-07 and CC-23. Report that merging CC-07 unlocks CC-08, CC-09 and CC-16. CC-11 needs both the existing CC-06 draft and the new CC-07 draft to merge |
 | `bundle CC-10 CC-09` after CC-07 lands, with CC-09 and CC-10 unstarted | Skip CC-10 because it needs CC-09. Open the CC-09 draft and include both outcomes in the handoff |
 | Seed the same range twice | Second pass creates zero issues and preserves edits |
 | Push succeeded, PR creation timed out | Look up the branch and PR before retrying. End with one PR |
