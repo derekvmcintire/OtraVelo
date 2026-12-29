@@ -3,6 +3,7 @@ import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
 import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
 import type { ControlMode } from '../domain/profile/rider-settings';
+import { LibraryBackup } from './LibraryBackup';
 import './rider-settings.css';
 
 const bikeNames = { road: 'Road', tt: 'Time trial', mountain: 'Mountain', gravel: 'Gravel', track: 'Track', fat: 'Fat bike' };
@@ -75,5 +76,6 @@ export function RiderSettingsPage({ library, initial }: {
       </fieldset>
       <button disabled={busy}>Save settings</button><output aria-live="polite">{status}</output>
     </form>
+    <LibraryBackup backup={library.backup} />
   </main>;
 }

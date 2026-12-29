@@ -1,0 +1,134 @@
+import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
+import { validRiderSettings } from '../../domain/profile/rider-settings';
+import { validCheckpoint, validChunk } from './indexed-ride-journal';
+import { request, transact } from './indexed-transaction';
+
+const storeNames = ['items', 'versions', 'settings', 'rides', 'rideChunks'] as const;
+type Store = typeof storeNames[number];
+type Snapshot = Record<Store, unknown[]>;
+type Version = { id: string; version: number; content: LibraryContent };
+type Validators = {
+  item(value: unknown): value is LibraryItem;
+  content(value: unknown): value is LibraryContent;
+  replayRoute(content: Extract<LibraryContent, { routeId: string }>, route: unknown): boolean;
+};
+const invalid = { ok: false, error: { code: 'invalid-entry' } } as const;
+
+function object(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function revision(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
+}
+function isSnapshot(v: unknown): v is Snapshot {
+  return object(v) && storeNames.every(name => Array.isArray(v[name]));
+}
+async function digest(data: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+async function encodeVersion(value: unknown): Promise<unknown> {
+  if (!object(value) || !object(value.content) || value.content.kind !== 'source') return value;
+  const blob = value.content.bytes;
+  if (!(blob instanceof Blob)) throw new Error('Invalid source bytes');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  // Encode aligned chunks to avoid spreading a whole ride file onto the call stack.
+  const parts: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 24576) {
+    parts.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24576))));
+  }
+  return { ...value, content: { ...value.content, bytes: parts.join(''), mimeType: blob.type } };
+}
+function decodeVersion(value: unknown, valid: Validators): Version | null {
+  if (!object(value) || typeof value.id !== 'string' || !revision(value.version) || !object(value.content)) return null;
+  let content = value.content;
+  if (content.kind === 'source') {
+    if (typeof content.bytes !== 'string' || typeof content.mimeType !== 'string') return null;
+    const bytes = Uint8Array.from(atob(content.bytes), ch => ch.charCodeAt(0));
+    content = { kind: 'source', format: content.format, bytes: new Blob([bytes], { type: content.mimeType }) };
+  }
+  return valid.content(content) ? { id: value.id, version: value.version, content } : null;
+}
+function decodeLibrary(data: Snapshot, valid: Validators): boolean {
+  if (!data.items.every(valid.item)) return false;
+  const items = new Map(data.items.map(item => [item.id, item]));
+  if (items.size !== data.items.length) return false;
+  const byId = new Map<string, Map<number, Version>>();
+  const decoded: Version[] = [];
+  for (const raw of data.versions) {
+    const row = decodeVersion(raw, valid);
+    if (!row) return false;
+    const item = items.get(row.id);
+    if (!item || row.content.kind !== item.kind || row.version > item.version) return false;
+    const versions = byId.get(row.id) ?? new Map<number, Version>();
+    if (versions.has(row.version)) return false;
+    versions.set(row.version, row);
+    byId.set(row.id, versions);
+    decoded.push(row);
+  }
+  if (data.items.some(item => byId.get(item.id)?.size !== item.version || (item.kind === 'source' && item.version !== 1))) return false;
+  for (const { content } of decoded) {
+    if ('sourceId' in content && items.get(content.sourceId)?.kind !== 'source') return false;
+    if ('routeId' in content
+      && !valid.replayRoute(content, byId.get(content.routeId)?.get(content.routeVersion))) return false;
+  }
+  data.versions = decoded;
+  return data.settings.length <= 1 && data.settings.every(row => object(row) && revision(row.revision) && validRiderSettings(row.settings));
+}
+function validHistory(data: Snapshot): boolean {
+  if (!data.rides.every(validCheckpoint)) return false;
+  const rides = new Map(data.rides.map(ride => [ride.sessionId, ride]));
+  if (rides.size !== data.rides.length) return false;
+  const chunks = new Map<string, Set<number>>();
+  for (const row of data.rideChunks) {
+    if (!object(row)) return false;
+    const { sessionId, revision: chunkRevision } = row;
+    if (typeof sessionId !== 'string' || !revision(chunkRevision) || !validChunk(row)) return false;
+    const ride = rides.get(sessionId);
+    if (!ride || chunkRevision > ride.revision) return false;
+    const revisions = chunks.get(sessionId) ?? new Set<number>();
+    if (revisions.has(chunkRevision)) return false;
+    revisions.add(chunkRevision);
+    chunks.set(sessionId, revisions);
+  }
+  return data.rides.every(ride => chunks.get(ride.sessionId)?.size === ride.revision);
+}
+
+export function indexedBackup(db: IDBDatabase, valid: Validators): LibraryRepository['backup'] {
+  return {
+    async exportFile() {
+      const result = await transact<Snapshot>(db, [...storeNames], 'readonly', async tx => {
+        const [items, versions, settings, rides, rideChunks] = await Promise.all(
+          storeNames.map(name => request(tx.objectStore(name).getAll())));
+        return { ok: true, value: { items, versions, settings, rides, rideChunks } };
+      });
+      if (!result.ok) return result;
+      try {
+        const data = JSON.stringify({ ...result.value, versions: await Promise.all(result.value.versions.map(encodeVersion)) });
+        const envelope = { format: 'otravelo-library', version: 1, sha256: await digest(data), data };
+        return { ok: true, value: new Blob([JSON.stringify(envelope)], { type: 'application/json' }) };
+      } catch { return { ok: false, error: { code: 'storage-failed' } }; }
+    },
+    async restoreFile(file): Promise<LibraryResult<void>> {
+      let data: Snapshot;
+      try {
+        const envelope: unknown = JSON.parse(await file.text());
+        if (!object(envelope) || envelope.format !== 'otravelo-library' || envelope.version !== 1
+          || typeof envelope.data !== 'string' || await digest(envelope.data) !== envelope.sha256) return invalid;
+        const decoded: unknown = JSON.parse(envelope.data);
+        if (!isSnapshot(decoded) || !decodeLibrary(decoded, valid) || !validHistory(decoded)) return invalid;
+        data = decoded;
+      } catch { return invalid; }
+      return transact(db, [...storeNames], 'readwrite', async tx => {
+        for (const name of storeNames) {
+          const store = tx.objectStore(name);
+          await request(store.clear());
+          for (const row of data[name]) {
+            await request(name === 'settings' ? store.add(row, 'rider') : store.add(row));
+          }
+        }
+        return { ok: true, value: undefined };
+      });
+    },
+  };
+}
