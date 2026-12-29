@@ -1,11 +1,10 @@
+import { startDeviceSession } from './device-session';
 import { createRoot } from 'react-dom/client';
 import { prepareOfflineApp } from '../adapters/offline-app';
 import { decodeCourse } from '../adapters/decode-course';
 import { encodeFitActivity } from '../adapters/fit/encode-fit-activity';
 import { openIndexedLibrary } from '../adapters/persistence/indexed-library';
 import { protectRideJournal } from '../adapters/persistence/ride-journal-locks';
-import { sampleSimulatedDevices, simulatedDevices } from '../adapters/simulated-pairing';
-import { createPairingSession } from '../application/devices/pairing-session';
 import { createRouteLibrary } from '../application/library/route-library';
 import { createPairedRide } from '../application/ride/ride-dashboards';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
@@ -23,7 +22,7 @@ export async function startLibrary(container: HTMLElement): Promise<void> {
   const journal = protectRideJournal(db.value.journal, navigator.locks);
   const history = createRideHistory(journal.history, encodeFitActivity);
   const clock = { nowMs: () => performance.now(), nowUtcMs: () => Date.now() };
-  const devices = createPairingSession(simulatedDevices, clock, sampleSimulatedDevices);
+  const devices = startDeviceSession(clock);
 
   function launchRide(plan: DashboardPlan): RideDashboards | null {
     const { ready, limits } = devices.snapshot();

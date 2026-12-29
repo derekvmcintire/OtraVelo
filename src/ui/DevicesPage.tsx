@@ -11,6 +11,7 @@ export function DevicesPage({ session, embedded = false }: { session: PairingSes
   const Container = embedded ? 'div' : 'main';
   return <Container className="devices">{!embedded && <nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>}
     <h1>Devices</h1>
+    {state.setupSaveFailed && <p role="alert">Device setup could not be saved or restored. Check site storage.</p>}
     {embedded && <p role="status">Connected devices: {Object.values(state.connections).filter(status => status === 'connected').length}</p>}
     <div className="device-columns"><section><h2>Simulated devices</h2>
       {session.devices.map(device => {
@@ -25,6 +26,8 @@ export function DevicesPage({ session, embedded = false }: { session: PairingSes
         <select value={state.selected[role] ?? ''} onChange={e => {
           session.assign(role, session.devices.find(device => device.id === e.target.value) ?? null); refresh();
         }}><option value="">Unassigned</option>
+          {state.selected[role] && !session.devices.some(device => device.id === state.selected[role] && device.roles.includes(role))
+            && <option value={state.selected[role]} disabled>{state.selected[role]} (unavailable)</option>}
           {session.devices.filter(device => device.roles.includes(role) && (state.connections[device.id] === 'connected'
             || state.selected[role] === device.id)).map(device => <option key={device.id} value={device.id}
               disabled={state.connections[device.id] !== 'connected'}>{device.name}
