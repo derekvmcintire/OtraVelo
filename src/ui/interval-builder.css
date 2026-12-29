@@ -1,5 +1,5 @@
-body:has(.interval-builder) { background: #131b21; }
-.interval-builder { max-width: 1200px; margin: 1rem auto; color: #edf4fa; font: 15px/1.4 system-ui,sans-serif; }
+body:has(.interval-builder) { background: var(--ov-surface); }
+.interval-builder { max-width: 1200px; margin: 1rem auto; color: var(--ov-text); font: 15px/1.4 system-ui,sans-serif; }
 .interval-builder a { color: #70d9ae; }
 .interval-builder h1, .interval-builder h2 { font-size: 1.25rem; margin: .6rem 0; }
 .interval-builder fieldset { border: none; min-width: 0; padding: 0; }
@@ -12,11 +12,9 @@ body:has(.interval-builder) { background: #131b21; }
 .interval-builder li::before { content: counter(step,decimal-leading-zero); }
 .interval-builder button { cursor: pointer; }
 .interval-builder button:disabled { opacity: .55; cursor: default; }
-.interval-builder .save-workout { background: #68cba0; color: #10251d; width: 100%; font-weight: 700; }
+.interval-builder .save-workout { background: var(--ov-accent); color: var(--ov-accent-text); width: 100%; font-weight: 700; }
 .interval-builder output { display: block; margin-top: 1rem; }
-.interval-builder [role=alert], .row-actions button:last-child { color: #ffaba4; }
+.interval-builder [role=alert], .row-actions button:last-child { color: var(--ov-danger); }
 .builder-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; }
-.builder-grid section, .power-profile { padding: 1rem; border-radius: .6rem; background: #1e2932; }
-.power-profile { display: flex; align-items: end; height: 110px; margin-bottom: 1rem; }
-.power-profile span { min-height: 2px; box-shadow: inset 1px 0 #131b21; }
+.builder-grid section { padding: 1rem; border-radius: .6rem; background: var(--ov-panel); }
 @media(max-width:1050px) { .builder-grid { grid-template-columns: 1fr; } }

@@ -4,6 +4,7 @@ import type { LibraryItem, LibraryRepository } from '../application/ports/librar
 import { resolveIntervals, validInterval } from '../domain/workout/custom-intervals';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
 import './interval-builder.css';
+import { WorkoutPowerProfile } from './WorkoutPowerProfile';
 
 const firstInterval: WorkoutInterval = { durationMs: 60_000, target: 100, unit: 'watts' };
 
@@ -32,7 +33,6 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   const valid = rows.length > 0 && rows.every(validInterval);
   const blocks = resolveIntervals(rows, ftpW);
   const totalMs = rows.reduce((sum, row) => sum + row.durationMs, 0);
-  const peakW = blocks.reduce((max, block) => Math.max(max, block.targetW ?? 0), 1);
   const allTargetsKnown = blocks.every(block => block.targetW !== null);
 
   function changeRows(next: WorkoutInterval[]): void { setRows(next); setMessage(''); }
@@ -79,13 +79,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong></span>
     </div>
     <h2>Power profile</h2>
-    {valid && <div className="power-profile" aria-label="Planned power by duration" role="img">
-      {blocks.map(({ targetW, durationMs }, index) => <span key={index}
-        title={durationMs / 1000 + ' s · ' + (targetW === null ? 'FTP needed' : Math.round(targetW) + ' W')}
-        style={{ width: 100 * durationMs / totalMs + '%', height: targetW === null ? '100%' : 100 * targetW / peakW + '%',
-          background: targetW === null ? 'repeating-linear-gradient(45deg,#526375 0 3px,transparent 3px 7px)'
-            : targetW >= peakW * .8 ? '#dea452' : '#6398be' }} />)}
-    </div>}
+    {valid && <WorkoutPowerProfile blocks={blocks} />}
     <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
         <label>Duration (s)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 1000 : ''}
