@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "provider": "github",
+  "repository": "derekvmcintire/OtraVelo",
+  "base": "main",
+  "backlog": "docs/implementation-backlog.md",
+  "documents": [
+    "AGENTS.md",
+    "docs/engineering-standards.md"
+  ],
+  "manual_labels": [
+    "manual",
+    "live-verification"
+  ],
+  "blocked_labels": [
+    "blocked",
+    "in progress"
+  ],
+  "checks": [
+    [
+      "npm",
+      "test"
+    ],
+    [
+      "npm",
+      "run",
+      "typecheck"
+    ],
+    [
+      "npm",
+      "run",
+      "lint"
+    ],
+    [
+      "npm",
+      "run",
+      "build"
+    ]
+  ],
+  "allow_drafts": true
+}
