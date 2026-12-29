@@ -1,0 +1,10 @@
+.route-library main.workout-browser { margin: 1rem auto; }
+.route-library .workout-browser h1 { font-size: 1.6rem; }
+.workout-browser .library-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
+.workout-browser .library-layout aside { background: var(--ov-panel); color: white; border: none; }
+.workout-browser .library-layout ul { max-height: 56vh; overflow: auto; }
+.workout-browser .library-layout li a { padding: 1.1rem; margin-bottom: .6rem; border: 1px solid transparent; background: var(--ov-inset); }
+.workout-browser .library-layout li [aria-current] { border-color: var(--ov-accent); }
+.workout-browser .library-layout li small { color: #a5dcca; }
+.workout-browser .library-layout .primary { display: block; background: var(--ov-accent); color: var(--ov-accent-text); text-align: center; font-weight: 700; }
+@media(max-width: 800px) { .workout-browser .library-layout { grid-template-columns: 1fr; } }
