@@ -1,10 +1,11 @@
-import './workout-stack.css';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
 import { routeSectionPoints } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
 import './ride-dashboard.css';
+import './desktop-theme.css';
+import { workoutIntervalAt } from '../domain/workout/replay-blocks';
 
 const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Terrain difficulty', resistance: 'Manual resistance' };
 const modeLabels = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
@@ -24,16 +25,13 @@ function WorkoutChart({ blocks, workout }: {
 }): ReactElement {
   const maxW = blocks.reduce((peak, block) => Math.max(peak, block.targetW ?? 0), 0);
   let offsetMs = 0;
-  let remainingMs = 0;
   const path = blocks.map(({ durationMs, targetW }) => {
     const startX = 800 * offsetMs / workout.durationMs;
     offsetMs += durationMs;
-    if (remainingMs === 0 && offsetMs > workout.elapsedMs) remainingMs = offsetMs - workout.elapsedMs;
     return targetW === null ? '' : 'M' + startX + ' ' + (164 - 148 * targetW / Math.max(1, maxW)) + 'H' + 800 * offsetMs / workout.durationMs;
   }).join(' ');
   const x = 800 * workout.elapsedMs / workout.durationMs;
   return <section className="dashboard-panel"><div className="dashboard-heading"><h2>Workout timeline</h2>
-    {remainingMs > 0 && <span>Interval remaining {elapsed(remainingMs)}</span>}
     <span>0–{Math.round(maxW)} W</span></div>
     <svg role="img" aria-label="Planned power over time with workout cursor" viewBox="0 0 800 180" preserveAspectRatio="none">
       <path className="dashboard-trace" d={path} /><line className="dashboard-cursor" x1={x} x2={x} y2="180" />
@@ -132,32 +130,35 @@ export function RideDashboard({ plan, ride, onEnd }: {
   </section>;
   const elevation = <TerrainChart section={section} points={terrain.points} snapshot={snapshot}
     imperial={imperial} zoom={zoom} setZoom={setZoom} />;
-  return <main className="ride-dashboard">
-    <div className="dashboard-heading"><div><h1>{plan.name}</h1>
+  const workoutView = view === 'workout' && blocks !== null && session.workout !== null;
+  const interval = blocks && session.workout?.status === 'active' ? workoutIntervalAt(blocks, session.workout.elapsedMs) : null;
+  return <main className="ride-dashboard" data-view={workoutView ? 'workout' : 'terrain'}>
+    <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
       {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
-    <dl className="dashboard-metrics">
-      <div><dt>Ride time</dt><dd>{elapsed(session.activeElapsedMs)}</dd></div>
-      <div><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
+    <dl className="dashboard-metrics dashboard-live-metrics">
+      <div className="dashboard-primary-metric"><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
       {session.workout?.status === 'active' && !paused && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
       <div><dt>Distance</dt><dd>{reading(distanceM / (imperial ? 1_609.344 : 1_000), distanceUnit, 3)}</dd></div>
       <div><dt>Virtual speed</dt><dd>{reading(speedMps === null ? null : speedMps * (imperial ? 2.23694 : 3.6), imperial ? 'mph' : 'km/h', 1)}</dd></div>
       <div><dt>Cadence</dt><dd>{reading(readings.cadenceRpm, 'rpm')}</dd></div>
       <div><dt>Heart rate</dt><dd>{reading(readings.heartRateBpm, 'bpm')}</dd></div>
+      <div><dt>Course grade</dt><dd>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</dd></div>
+      <div><dt>Elevation</dt><dd>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</dd></div>
+      {workoutView && interval && <><div><dt>Interval remaining</dt><dd>{elapsed(interval.remainingMs)}</dd></div>
+        <div><dt>Next target</dt><dd>{interval.next ? reading(interval.next.targetW, 'W') : 'Final interval'}</dd></div></>}
     </dl>
-    <div className="dashboard-heading"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
+    <div className="dashboard-heading dashboard-mode"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
       {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
-    {view === 'workout' && blocks && session.workout ? <div className="workout-stack">
-      {course}{elevation}<WorkoutChart blocks={blocks} workout={session.workout} />
+    <div className="dashboard-charts">
+      {course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}
     </div>
-      : <><div className="terrain-panels">{elevation}{course}</div>
-        <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
-          {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
     <section className="dashboard-controls" aria-label="Ride controls">
+      <div className="dashboard-elapsed">Ride time<strong>{elapsed(session.activeElapsedMs)}</strong></div>
       <button aria-keyshortcuts="Space" onClick={() => setSnapshot(ride.togglePause())}>{paused ? 'Resume' : 'Pause'}</button>
       <label>Control mode <select value={selectedMode} onChange={event => {
         const mode = availableModes.find(value => value === event.target.value);
