@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { createRouteSection, routeSectionPoints } from '../domain/route/route';
-import type { Route } from '../domain/route/route';
+import type { Route, RouteSection } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
 
-function SectionBounds({ route }: { route: Route }): ReactElement {
+function SectionBounds({ route, onRide }: { route: Route; onRide?: (section: RouteSection) => void }): ReactElement {
   const [start, setStart] = useState('0');
   const [end, setEnd] = useState(String(route.lengthM));
   const section = createRouteSection(route, start === '' ? NaN : Number(start), end === '' ? NaN : Number(end));
@@ -19,11 +19,14 @@ function SectionBounds({ route }: { route: Route }): ReactElement {
     </div>
     {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span></div>
       : <p role="alert">Select an end after the start within the course segment.</p>}
+    {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>Start custom workout</button></div>}
     <div className="course-trace"><RouteTrace segments={trace} /></div>
   </>;
 }
 
-export function CourseSectionPicker({ segments }: { segments: readonly Route[] }): ReactElement {
+export function CourseSectionPicker({ segments, onRide }: {
+  segments: readonly Route[]; onRide?: (section: RouteSection) => void;
+}): ReactElement {
   const [index, setIndex] = useState(0);
   if (!segments.length) return <p role="status">This course has no route geometry.</p>;
   return <>
@@ -32,6 +35,6 @@ export function CourseSectionPicker({ segments }: { segments: readonly Route[] }
         {segments.map((_, i) => <option key={i} value={i}>Segment {i + 1}</option>)}
       </select>
     </label></div>}
-    <SectionBounds key={index} route={segments[index]} />
+    <SectionBounds key={index} route={segments[index]} onRide={onRide} />
   </>;
 }

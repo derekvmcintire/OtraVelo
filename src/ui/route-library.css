@@ -36,3 +36,4 @@ body:has(.route-library) { margin: 0; background: #f7f8f4; }
 .course-fields label { display: grid; gap: .25rem; min-width: 0; }
 .course-fields input, .course-fields select { box-sizing: border-box; padding: .35rem; font: inherit; min-width: 0; max-width: 100%; }
 .course-fields input { width: 12rem; }
+.route-library .ride-start-message { max-width: 1130px; padding: 0 4vw; margin: 1rem auto; color: #813d18; }

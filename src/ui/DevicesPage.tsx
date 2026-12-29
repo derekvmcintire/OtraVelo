@@ -5,10 +5,10 @@ import type { PairingSession } from '../application/devices/pairing-session';
 import './devices.css';
 
 const roleNames = { power: 'Power source', trainer: 'Trainer control', heartRate: 'Heart rate', cadence: 'Cadence' };
-export function DevicesPage({ session }: { session: PairingSession }): ReactElement {
+export function DevicesPage({ session, embedded = false }: { session: PairingSession; embedded?: boolean }): ReactElement {
   const [state, update] = useState(session.snapshot);
   const refresh = () => update(session.snapshot());
-  return <main className="devices"><nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>
+  return <main className="devices">{!embedded && <nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>}
     <h1>Devices</h1><div className="device-columns"><section><h2>Simulated devices</h2>
       {session.devices.map(device => {
         const status = state.connections[device.id];
@@ -30,10 +30,10 @@ export function DevicesPage({ session }: { session: PairingSession }): ReactElem
         <h3>Available control modes</h3><p>{['Uncontrolled', state.limits.powerW && 'ERG', state.limits.gradeRatio && 'Terrain',
           state.limits.resistancePct && 'Manual'].filter(Boolean).join(' · ')}</p>
       </section></div>
-    <section aria-label="Simulated ride"><h2>Simulated ride</h2>
+    {!embedded && <section aria-label="Simulated ride"><h2>Simulated ride</h2>
       <p role="status">{state.active ? 'Ride active' : state.ready ? 'Ready to start' : 'Select a connected power source to start.'}
         {' · Power '}{state.readings.selectedPowerW ?? '—'} W · HR {state.readings.heartRateBpm ?? '—'} bpm · Cadence {state.readings.cadenceRpm ?? '—'} rpm</p>
       <button disabled={!state.active && !state.ready} onClick={() => { if (state.active) session.end(); else session.start(); refresh(); }}>
         {state.active ? 'End simulated ride' : 'Start simulated ride'}</button>
-    </section></main>;
+    </section>}</main>;
 }

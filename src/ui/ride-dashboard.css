@@ -1,0 +1,18 @@
+.route-library .ride-dashboard { margin-bottom: .75rem; }
+.route-library .ride-dashboard h1 { margin: 0; overflow-wrap: anywhere; }
+.dashboard-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.dashboard-heading p { margin: .4rem 0; }
+.ride-dashboard button, .ride-dashboard select { font: inherit; padding: .45rem .8rem; color: #20352f; background: white; border: 1px solid #749284; border-radius: .35rem; }
+.dashboard-views { display: flex; gap: .5rem; }
+.ride-dashboard [aria-pressed="true"] { background: #175c49; color: white; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+.dashboard-metrics div, .dashboard-panel { padding: .8rem 1rem; background: white; border: 1px solid #d4dfd7; border-radius: .6rem; }
+.dashboard-metrics dt, .dashboard-axis { color: #52665b; font-size: .9rem; }
+.dashboard-metrics dd { white-space: nowrap; margin: .2rem 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dashboard-panel { margin-top: .7rem; }
+.dashboard-panel h2 { font-size: 1.2rem; margin: .25rem 0 .6rem; }
+.dashboard-panel svg { display: block; width: 100%; height: clamp(9rem, 28vh, 17rem); overflow: hidden; margin-top: .4rem; background: #edf2ec; }
+.dashboard-trace, .dashboard-cursor { fill: none; vector-effect: non-scaling-stroke; }
+.dashboard-trace { stroke: #146452; stroke-width: 3px; }
+.dashboard-cursor { stroke: #a4571a; stroke-width: 2px; }
+.dashboard-axis { display: flex; justify-content: space-between; margin-top: .35rem; }

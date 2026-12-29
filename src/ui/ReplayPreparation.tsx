@@ -5,10 +5,11 @@ import { previewReplayMetrics } from '../application/workout/replay-preview';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { generateReplayBlocks, scaleReplayBlocks } from '../domain/workout/replay-blocks';
-import type { ReplaySource } from '../domain/workout/replay-blocks';
+import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
-export function ReplayPreparation({ source, entry, library, settings }: {
+export function ReplayPreparation({ source, entry, library, settings, onRide }: {
   source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
+  onRide: (blocks: readonly ReplayBlock[]) => void;
 }): ReactElement {
   const spanMs = (source.records.at(-1)?.timestampMs ?? 0) - (source.records[0]?.timestampMs ?? 0);
   const initial = settings?.preferences.replay ?? defaultPreferences.replay;
@@ -66,6 +67,7 @@ export function ReplayPreparation({ source, entry, library, settings }: {
         <span>IF<strong>{preview.metrics.intensityFactor?.toFixed(2) ?? '—'}</strong></span>
         <span>TSS<strong>{preview.metrics.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
       </div></> : <p role="alert">Choose a valid source window with recorded power, a positive averaging time and a nonnegative scale.</p>}
+    {preview && <div className="ride-options"><button onClick={() => onRide(preview.blocks)}>Start power replay</button></div>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>
     <p role="status">{message}</p></div>;

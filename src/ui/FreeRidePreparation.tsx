@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import type { DashboardPlan } from '../application/ride/ride-dashboards';
 import { prepareFreeRide } from '../application/ride/free-ride-preparation';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import type { Route } from '../domain/route/route';
@@ -10,8 +11,9 @@ function gradeText(gradeRatio: number | null): string {
   return gradeRatio === null ? 'Unavailable' : (gradeRatio * 100).toFixed(1) + '%';
 }
 
-function FreeRideSection({ route, difficultyPct, onDifficultyChange }: {
+function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
   route: Route; difficultyPct: number; onDifficultyChange: (value: number) => void;
+  onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
 }): ReactElement {
   const [start, setStart] = useState('0');
   const [end, setEnd] = useState(String(route.lengthM));
@@ -33,12 +35,14 @@ function FreeRideSection({ route, difficultyPct, onDifficultyChange }: {
       <span>Starting course grade<strong>{gradeText(prepared.value.simulationGradeRatio)}</strong></span>
       <span>Starting trainer grade in Terrain mode<strong>{gradeText(prepared.value.trainerTarget?.gradeRatio ?? null)}</strong></span>
     </div> : <p role="alert">Select an end after the start within the course segment.</p>}
+    {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start free ride</button></div>}
     <div className="course-trace"><RouteTrace segments={[route]} /></div>
   </>;
 }
 
-export function FreeRidePreparation({ segments, difficultyPct = defaultPreferences.free.difficultyPct }: {
+export function FreeRidePreparation({ segments, difficultyPct = defaultPreferences.free.difficultyPct, onRide }: {
   segments: readonly Route[]; difficultyPct?: number;
+  onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
 }): ReactElement {
   const [segmentIndex, setSegmentIndex] = useState(0);
   const [difficulty, setDifficulty] = useState(difficultyPct);
@@ -52,6 +56,6 @@ export function FreeRidePreparation({ segments, difficultyPct = defaultPreferenc
       </select>
     </label></div>}
     <FreeRideSection key={segmentIndex} route={route} difficultyPct={difficulty}
-      onDifficultyChange={setDifficulty} />
+      onDifficultyChange={setDifficulty} onRide={onRide} />
   </div>;
 }

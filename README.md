@@ -20,7 +20,9 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite in Chrome. The route library opens with Juniper Loop. Import a local FIT or GPX file to preview its course and choose a compatible ride type. Open Workouts to prepare a custom workout on Juniper Loop or a saved course, or to reopen a saved power replay. Open Bluetooth diagnostics from the library navigation. Select a device in Chrome to grant access and inspect the connection and supported services. The list covers six standard services: Fitness Machine, Cycling Power, Cycling Speed and Cadence, Heart Rate, Device Information, and Battery. Disconnect ends the connection and keeps the last service results visible.
+Open the local URL printed by Vite in Chrome. The route library opens with Juniper Loop. Import a local FIT or GPX file to preview its course and choose a compatible ride type. Open Workouts to prepare a custom workout on Juniper Loop or a saved course, or to reopen a saved power replay. To start a simulated ride, open Devices from the library, pair a simulated power source, and assign it to Power source. Return to a prepared free ride, custom workout, or power replay and select Start. The Workout and Terrain views share the same ride. Use Distance zoom to inspect the terrain, and keep riding after the workout completes. End ride returns to preparation after you close the ended dashboard.
+
+Open Bluetooth diagnostics from the library navigation. Select a device in Chrome to grant access and inspect the connection and supported services. The list covers six standard services: Fitness Machine, Cycling Power, Cycling Speed and Cadence, Heart Rate, Device Information, and Battery. Disconnect ends the connection and keeps the last service results visible.
 
 ## Verification
 
