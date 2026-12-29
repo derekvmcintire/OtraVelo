@@ -130,6 +130,25 @@ export function sampleRoute(route: Route, distanceM: number): RouteSample | null
   return { ...position, gradeRatio: Number.isFinite(gradeRatio) ? gradeRatio : null };
 }
 
+/** Sum climbs inside one continuous selection, including interpolated endpoints. */
+export function sectionElevationGain(section: RouteSection): number | null {
+  const { route, startDistanceM, endDistanceM } = section;
+  const start = pointIndexAtOrAfter(route, startDistanceM);
+  const end = pointIndexAtOrAfter(route, endDistanceM);
+  let previousM = positionAt(route, startDistanceM, start).elevationM;
+  const finishM = positionAt(route, endDistanceM, end).elevationM;
+  if (previousM === null || finishM === null) return null;
+
+  let gainM = 0;
+  for (let index = start; index < end; index++) {
+    const elevationM = route.points[index].elevationM;
+    if (elevationM === null) return null;
+    gainM += Math.max(0, elevationM - previousM);
+    previousM = elevationM;
+  }
+  return gainM + Math.max(0, finishM - previousM);
+}
+
 export function createRouteSection(
   route: Route,
   startDistanceM: number,

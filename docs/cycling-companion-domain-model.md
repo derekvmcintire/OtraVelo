@@ -72,6 +72,8 @@ A closed section with distinct endpoints includes the short connecting segment i
 
 Grade is elevation change over a 30 m window centered at the sample and clipped to the source segment. An elevation gap anywhere in that window yields an unknown grade. Juniper Loop is the original synthetic built-in course.
 
+Free-ride preparation previews one continuous selected segment. Elevation gain sums positive changes between its interpolated endpoints and is unavailable across missing elevation. Terrain difficulty scales the trainer grade target from 0% to 100% of the course grade. Virtual motion continues to use the course grade.
+
 ## 5. Workouts and prescriptions
 
 | Entity | Proposed fields | Invariants |
