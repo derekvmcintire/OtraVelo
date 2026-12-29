@@ -4,7 +4,7 @@ import type { PairingSession } from '../application/devices/pairing-session';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
 import type { RideHistory } from '../application/ride/ride-history';
 import { createRouteSection } from '../domain/route/route';
-import { DevicesPage } from './DevicesPage';
+import { DeviceControl } from './DevicesPage';
 import { RideDashboard } from './RideDashboard';
 import { RideHistoryPage, SavedRideSummary } from './RideHistoryPage';
 import { FinishedRideSummary } from './RideSummary';
@@ -37,7 +37,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
     id: library.builtin.id, preview: library.defaultPreview,
   });
   const [tab, id, page] = hash.split('/');
-  const devicesOpen = tab === '#devices';
+  const [devicesOpen, setDevicesOpen] = useState(tab === '#devices');
   const workoutsOpen = tab === '#workouts';
   const historyOpen = tab === '#history';
   const selected = entries.find(row => encodeURIComponent(row.id) === id) ?? library.builtin;
@@ -95,10 +95,14 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
     <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="#routes">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
-      <a href="#routes" aria-current={workoutsOpen || devicesOpen || historyOpen ? undefined : 'page'}>Routes</a>
+      <a href="#routes" aria-current={workoutsOpen || historyOpen ? undefined : 'page'}>Routes</a>
       <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a>
-      <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
+      <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="?view=devices">Bluetooth diagnostics</a>
     </nav>}
+      <DeviceControl session={devices} open={devicesOpen} onOpenChange={open => {
+        setDevicesOpen(open);
+        if (!open && devices.snapshot().ready) setNeedsPower(false);
+      }} />
       {!ride && offlineReady && <p className="offline-status" role="status">{offline === null
         ? 'Preparing offline access…' : offline ? 'Available offline' : 'Offline setup unavailable'}</p>}
     </header>
@@ -109,10 +113,9 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       }} />)}
     <div hidden={ride !== null}>
     {needsPower && !devicesOpen && !historyOpen && <p className="ride-start-message" role="alert">
-      Select a connected simulated power source in <a href="#devices">Devices</a> to start.
+      Select a connected simulated power source in <button onClick={() => setDevicesOpen(true)}>Devices</button> to start.
     </p>}
-    {devicesOpen ? <DevicesPage session={devices} embedded />
-      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
+    {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
       : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
       : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>

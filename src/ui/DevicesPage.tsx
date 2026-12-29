@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { roles } from '../application/ports/device-pairing';
 import type { PairingSession } from '../application/devices/pairing-session';
@@ -9,16 +9,18 @@ export function DevicesPage({ session, embedded = false }: { session: PairingSes
   const [state, update] = useState(session.snapshot);
   const refresh = () => update(session.snapshot());
   return <main className="devices">{!embedded && <nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>}
-    <h1>Devices</h1><div className="device-columns"><section><h2>Simulated devices</h2>
+    <h1>Devices</h1>
+    {embedded && <p role="status">Connected devices: {Object.values(state.connections).filter(status => status === 'connected').length}</p>}
+    <div className="device-columns"><section><h2>Simulated devices</h2>
       {session.devices.map(device => {
         const status = state.connections[device.id];
         const connected = status === 'connected';
-        return <article key={device.id}><div><strong>{device.name}</strong><small>{status ?? 'Unpaired'}</small></div>
+        return <article key={device.id}><div><strong>{device.name}</strong><small data-connected={connected}>{status ?? 'Unpaired'}</small></div>
           <button aria-label={(connected ? 'Disconnect ' : status ? 'Reconnect ' : 'Pair ') + device.name}
             onClick={() => { session.connect(device, !connected); refresh(); }}>
             {connected ? 'Disconnect' : status ? 'Reconnect' : 'Pair'}</button></article>;
       })}</section>
-      <section><h2>Ride sources</h2>{roles.map(role => <label key={role}>{roleNames[role]}
+      <section><h2>Active device roles</h2>{roles.map(role => <label key={role}>{roleNames[role]}
         <select value={state.selected[role] ?? ''} onChange={e => {
           session.assign(role, session.devices.find(device => device.id === e.target.value) ?? null); refresh();
         }}><option value="">Unassigned</option>
@@ -36,4 +38,25 @@ export function DevicesPage({ session, embedded = false }: { session: PairingSes
       <button disabled={!state.active && !state.ready} onClick={() => { if (state.active) session.end(); else session.start(); refresh(); }}>
         {state.active ? 'End simulated ride' : 'Start simulated ride'}</button>
     </section>}</main>;
+}
+
+export function DeviceControl({ session, open, onOpenChange }: {
+  session: PairingSession; open?: boolean; onOpenChange?: (value: boolean) => void;
+}): ReactElement {
+  const panel = useRef<HTMLDialogElement>(null);
+  const [localOpen, setLocalOpen] = useState(false);
+  const expanded = open ?? localOpen;
+  const setExpanded = onOpenChange ?? setLocalOpen;
+  useEffect(() => {
+    if (expanded) panel.current?.showModal();
+    else panel.current?.close();
+  }, [expanded]);
+  return <>
+    <button className="device-toggle" aria-haspopup="dialog" aria-expanded={expanded}
+      onClick={() => setExpanded(true)}>Devices<span>{session.snapshot().ready ? 'Power connected' : 'No power source'}</span></button>
+    <dialog className="device-panel" aria-label="Devices" ref={panel} onClose={() => setExpanded(false)}>
+      <button className="close-devices" onClick={() => panel.current?.close()}>Close devices</button>
+      {expanded && <DevicesPage session={session} embedded />}
+    </dialog>
+  </>;
 }
