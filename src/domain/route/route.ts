@@ -145,3 +145,15 @@ export function createRouteSection(
   const isClosed = distanceBetween(start, end) <= Math.min(maxClosureGapM, lengthM * maxClosureGapRatio);
   return { ok: true, value: { route, startDistanceM, endDistanceM, lengthM, isClosed } };
 }
+
+export function routeSectionPoints(section: RouteSection): readonly IndexedRoutePoint[] {
+  const { route, startDistanceM, endDistanceM } = section;
+  const start = pointIndexAtOrAfter(route, startDistanceM);
+  const end = pointIndexAtOrAfter(route, endDistanceM);
+  const firstInterior = route.points[start].distanceM === startDistanceM ? start + 1 : start;
+  return [
+    positionAt(route, startDistanceM, start),
+    ...route.points.slice(firstInterior, end),
+    positionAt(route, endDistanceM, end),
+  ].map(point => ({ ...point, distanceM: point.distanceM - startDistanceM }));
+}

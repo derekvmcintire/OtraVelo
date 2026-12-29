@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { getDefaultCourse } from '../../../../src/domain/route/default-course';
-import { createRouteSection, indexRoute, sampleRoute } from '../../../../src/domain/route/route';
+import { createRouteSection, indexRoute, routeSectionPoints, sampleRoute } from '../../../../src/domain/route/route';
 import type { Route, RoutePoint } from '../../../../src/domain/route/route';
 
 function point(longitudeDeg: number, elevationM: number | null = 0): RoutePoint {
@@ -94,4 +94,16 @@ it('rejects invalid ranges and keeps a short straight selection open', () => {
   }
   expect(sampleRoute(route, NaN)).toBeNull();
   expect(sampleRoute(route, route.lengthM + 1)).toBeNull();
+});
+
+it('clips the preview at interpolated bounds and includes exact endpoints once', () => {
+  const route = indexed([point(0, 0), point(0.001, 10), point(0.002, 20)]);
+  const middleM = route.points[1].distanceM;
+  const selected = createRouteSection(route, middleM / 2, route.lengthM);
+  if (!selected.ok) throw new Error(selected.error.code);
+  expect(routeSectionPoints(selected.value)).toEqual([
+    { ...point(0.0005, 5), distanceM: 0 },
+    { ...point(0.001, 10), distanceM: middleM / 2 },
+    { ...point(0.002, 20), distanceM: selected.value.lengthM },
+  ]);
 });
