@@ -31,6 +31,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   }, [library]);
   const valid = rows.length > 0 && rows.every(validInterval);
   const blocks = resolveIntervals(rows, ftpW);
+  const totalMs = rows.reduce((sum, row) => sum + row.durationMs, 0);
+  const peakW = blocks.reduce((max, block) => Math.max(max, block.targetW ?? 0), 1);
   const allTargetsKnown = blocks.every(block => block.targetW !== null);
 
   function changeRows(next: WorkoutInterval[]): void { setRows(next); setMessage(''); }
@@ -75,7 +77,16 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       </select></label>
       <label>Workout name<input value={name} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
       <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong></span>
-    </div><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
+    </div>
+    <h2>Power profile</h2>
+    {valid && <div className="power-profile" aria-label="Planned power by duration" role="img">
+      {blocks.map(({ targetW, durationMs }, index) => <span key={index}
+        title={durationMs / 1000 + ' s · ' + (targetW === null ? 'FTP needed' : Math.round(targetW) + ' W')}
+        style={{ width: 100 * durationMs / totalMs + '%', height: targetW === null ? '100%' : 100 * targetW / peakW + '%',
+          background: targetW === null ? 'repeating-linear-gradient(45deg,#526375 0 3px,transparent 3px 7px)'
+            : targetW >= peakW * .8 ? '#dea452' : '#6398be' }} />)}
+    </div>}
+    <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
         <label>Duration (s)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 1000 : ''}
           onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 1000 })} /></label>
@@ -89,11 +100,13 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
         <button onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
         <button onClick={() => changeRows(rows.filter((_, i) => i !== index))}>Delete</button>
-      </div></li>)}</ol>
-      <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button>
-      <p>{valid ? (rows.reduce((sum, row) => sum + row.durationMs, 0) / 1000) + ' s total' : 'Enter at least one valid interval.'}
+      </div>
+      {!validInterval(row) && <span role="alert">Enter a positive duration and a target of zero or more.</span>}
+      </li>)}</ol>
+      <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
+      <p>{valid ? (totalMs / 1000) + ' s total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>
       <button className="save-workout" disabled={!valid || !name.trim()} onClick={() => void save()}>Save workout</button>
-      <output aria-live="polite">{message}</output>
+      <output aria-live="polite">{message}</output></section></div>
     </fieldset></main>;
 }
