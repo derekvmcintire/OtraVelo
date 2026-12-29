@@ -16,6 +16,19 @@
 .dashboard-trace { stroke: #146452; stroke-width: 3px; }
 .dashboard-cursor { stroke: #a4571a; stroke-width: 2px; }
 .dashboard-axis { display: flex; justify-content: space-between; margin-top: .35rem; }
+.terrain-panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; }
+.terrain-panels .course-trace { margin-top: .4rem; }
+.route-trace { position: relative; }
+.route-trace-rider {
+  position: absolute;
+  width: .75rem;
+  height: .75rem;
+  border: 2px solid #20352f;
+  border-radius: 50%;
+  background: #e4bf64;
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 720px) { .terrain-panels { grid-template-columns: 1fr; gap: 0; } }
 
 .dashboard-controls {
   position: sticky;
