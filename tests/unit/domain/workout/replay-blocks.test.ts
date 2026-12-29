@@ -73,3 +73,14 @@ it('rejects missing or unordered record timing and invalid block durations', () 
     ok: false, error: { code: 'invalid-block-duration' },
   });
 });
+
+it('clips original observations at exact source offsets before averaging and keeps their true age', () => {
+  const source = { records: [record(1000, 100), record(9000, 300), record(12000, 0)], timerEvents: [] };
+  expect(generateReplayBlocks(source, 3000, { startMs: 4000, endMs: 10000 })).toEqual({
+    ok: true, value: [{ durationMs: 3000, targetW: 100 }, { durationMs: 3000, targetW: 300 }],
+  });
+  expect(generateReplayBlocks(source, 3000, { startMs: 5000, endMs: 8000 })).toEqual({
+    ok: true, value: [{ durationMs: 3000, targetW: null }],
+  });
+  expect(generateReplayBlocks(source, 3000, { startMs: 3000, endMs: 2000 }).ok).toBe(false);
+});

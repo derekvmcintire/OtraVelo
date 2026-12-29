@@ -1,7 +1,7 @@
 import type { RiderSettings } from '../../domain/profile/rider-settings';
 import type { RoutePoint } from '../../domain/route/route';
 import type { WorkoutInterval } from '../../domain/workout/custom-intervals';
-import type { ReplayBlock } from '../../domain/workout/replay-blocks';
+import type { ReplayBlock, ReplaySelection } from '../../domain/workout/replay-blocks';
 import type { LibraryResult } from './library-result';
 import type { RideJournal } from './ride-journal';
 
@@ -19,7 +19,9 @@ export type LibraryContent =
   | { readonly kind: 'route'; readonly sourceId: string; readonly points: readonly RoutePoint[] }
   | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly WorkoutInterval[] }
   | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string; readonly routeId: string;
-      readonly routeVersion: number; readonly blocks: readonly ReplayBlock[] };
+      readonly routeVersion: number; readonly selection?: ReplaySelection; readonly blocks: readonly ReplayBlock[] }
+  | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string;
+      readonly selection: ReplaySelection; readonly blocks: readonly ReplayBlock[] };
 
 export interface SavedSettings {
   readonly revision: number;

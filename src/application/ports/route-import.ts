@@ -1,6 +1,9 @@
 import type { Route } from '../../domain/route/route';
 
+import type { ReplaySource } from '../../domain/workout/replay-blocks';
+
 export interface CoursePreview {
+  readonly replaySource?: ReplaySource;
   readonly segments: readonly Route[];
   readonly options: { readonly freeRide: boolean; readonly replay: boolean };
 }
