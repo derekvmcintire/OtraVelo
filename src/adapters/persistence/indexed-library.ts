@@ -4,6 +4,7 @@ import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } fr
 import type { RoutePoint } from '../../domain/route/route';
 import { indexRoute } from '../../domain/route/route';
 
+import { indexedBackup } from './library-backup';
 import { indexedRideJournal } from './indexed-ride-journal';
 import { request, transact } from './indexed-transaction';
 
@@ -68,6 +69,11 @@ function failure(code: LibraryFailure['error']['code']): LibraryFailure {
   return { ok: false, error: { code } };
 }
 
+function validReplayRoute(content: Extract<LibraryContent, { routeId: string }>, route: unknown): boolean {
+  return object(route) && object(route.content) && route.content.kind === 'route'
+    && route.content.sourceId === content.sourceId;
+}
+
 function repository(db: IDBDatabase): LibraryRepository {
   async function transaction<T>(mode: IDBTransactionMode, action: (
     items: IDBObjectStore, versions: IDBObjectStore, settings: IDBObjectStore,
@@ -78,6 +84,7 @@ function repository(db: IDBDatabase): LibraryRepository {
 
   return {
     journal: indexedRideJournal(db),
+    backup: indexedBackup(db, { item: validItem, content: validContent, replayRoute: validReplayRoute }),
     close: () => db.close(),
     loadSettings: () => transaction('readonly', async (_, __, settings) => {
       const row: unknown = await request(settings.get('rider'));
@@ -126,8 +133,7 @@ function repository(db: IDBDatabase): LibraryRepository {
       }
       if ('routeId' in content) {
         const route: unknown = await request(versions.get([content.routeId, content.routeVersion]));
-        if (!object(route) || !object(route.content) || route.content.kind !== 'route'
-          || route.content.sourceId !== content.sourceId) return failure('missing-entry');
+        if (!validReplayRoute(content, route)) return failure('missing-entry');
       }
       const item = { id, name: name.trim(), kind: content.kind, version: expectedVersion + 1 };
       await request(versions.add({ id, version: item.version, content }));

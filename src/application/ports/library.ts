@@ -29,6 +29,10 @@ export interface SavedSettings {
 }
 
 export interface LibraryRepository {
+  readonly backup: {
+    exportFile(): Promise<LibraryResult<Blob>>;
+    restoreFile(file: Blob): Promise<LibraryResult<void>>;
+  };
   readonly journal: RideJournal;
   loadSettings(): Promise<LibraryResult<SavedSettings | null>>;
   saveSettings(settings: RiderSettings, expectedRevision: number): Promise<LibraryResult<SavedSettings>>;

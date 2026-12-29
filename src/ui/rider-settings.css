@@ -7,3 +7,7 @@
 .rider-settings input, .rider-settings select { box-sizing: border-box; width: 9rem; padding: .4rem; font: inherit; }
 .rider-settings button { background: #155643; color: white; padding: .65rem 1.1rem; border: 0; border-radius: .35rem; font: inherit; cursor: pointer; }
 .rider-settings output { margin-inline-start: 1rem; }
+.rider-settings section { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid #b6c7bf; }
+.rider-settings section label { display: inline-flex; align-items: center; gap: .5rem; }
+.rider-settings input[type=file] { width: auto; max-width: 100%; }
+.rider-settings button:disabled { background: #dce4e0; color: #53665d; cursor: default; }
