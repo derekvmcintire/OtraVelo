@@ -58,7 +58,7 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
     : page === 'replay' && preview?.options.replay ? 'Power replay' : null;
   return <div className="route-library">
     <header><a className="brand" href="./">OtraVelo</a><nav aria-label="Library navigation">
-      <a href="#routes" aria-current="page">Routes</a><a href="?view=devices">Bluetooth diagnostics</a>
+      <a href="#routes" aria-current="page">Routes</a><a href="?view=pairing">Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
     </nav></header>
     <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>

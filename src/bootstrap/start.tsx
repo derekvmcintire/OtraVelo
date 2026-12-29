@@ -1,3 +1,6 @@
+import { simulatedDevices, sampleSimulatedDevices } from '../adapters/simulated-pairing';
+import { createPairingSession } from '../application/devices/pairing-session';
+import { DevicesPage } from '../ui/DevicesPage';
 import { createRoot } from 'react-dom/client';
 import { openIndexedLibrary } from '../adapters/persistence/indexed-library';
 import { createBluetoothDiagnostic } from '../adapters/web-bluetooth-diagnostic';
@@ -8,6 +11,11 @@ import { RiderSettingsPage } from '../ui/RiderSettingsPage';
 export function start(container: HTMLElement): void {
   const root = createRoot(container);
   const view = new URLSearchParams(location.search).get('view');
+  if (view === 'pairing') {
+    const clock = { nowMs: () => performance.now(), nowUtcMs: () => Date.now() };
+    root.render(<DevicesPage session={createPairingSession(simulatedDevices, clock, sampleSimulatedDevices)} />);
+    return;
+  }
   if (view === 'settings' || view === 'builder') {
     void openIndexedLibrary().then(async library => {
       if (library.ok) {
