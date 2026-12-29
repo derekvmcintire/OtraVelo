@@ -1,3 +1,4 @@
+import './workout-stack.css';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
@@ -23,13 +24,16 @@ function WorkoutChart({ blocks, workout }: {
 }): ReactElement {
   const maxW = blocks.reduce((peak, block) => Math.max(peak, block.targetW ?? 0), 0);
   let offsetMs = 0;
+  let remainingMs = 0;
   const path = blocks.map(({ durationMs, targetW }) => {
     const startX = 800 * offsetMs / workout.durationMs;
     offsetMs += durationMs;
+    if (remainingMs === 0 && offsetMs > workout.elapsedMs) remainingMs = offsetMs - workout.elapsedMs;
     return targetW === null ? '' : 'M' + startX + ' ' + (164 - 148 * targetW / Math.max(1, maxW)) + 'H' + 800 * offsetMs / workout.durationMs;
   }).join(' ');
   const x = 800 * workout.elapsedMs / workout.durationMs;
   return <section className="dashboard-panel"><div className="dashboard-heading"><h2>Workout timeline</h2>
+    {remainingMs > 0 && <span>Interval remaining {elapsed(remainingMs)}</span>}
     <span>0–{Math.round(maxW)} W</span></div>
     <svg role="img" aria-label="Planned power over time with workout cursor" viewBox="0 0 800 180" preserveAspectRatio="none">
       <path className="dashboard-trace" d={path} /><line className="dashboard-cursor" x1={x} x2={x} y2="180" />
@@ -121,6 +125,13 @@ export function RideDashboard({ plan, ride, onEnd }: {
     return () => window.removeEventListener('keydown', shortcut);
   }, [ride]);
 
+  const course = <section className="dashboard-panel"><h2>Course position</h2>
+    {snapshot.routePosition ? <div className="course-trace">
+      <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} />
+    </div> : <p>GPS track unavailable for this ride.</p>}
+  </section>;
+  const elevation = <TerrainChart section={section} points={terrain.points} snapshot={snapshot}
+    imperial={imperial} zoom={zoom} setZoom={setZoom} />;
   return <main className="ride-dashboard">
     <div className="dashboard-heading"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
@@ -140,15 +151,10 @@ export function RideDashboard({ plan, ride, onEnd }: {
       {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
-    {view === 'workout' && blocks && session.workout ? <WorkoutChart blocks={blocks} workout={session.workout} />
-      : <><div className="terrain-panels">
-        <TerrainChart section={section} points={terrain.points} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
-        <section className="dashboard-panel"><h2>Course position</h2>
-          {snapshot.routePosition ? <div className="course-trace">
-            <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} />
-          </div> : <p>GPS track unavailable for this ride.</p>}
-        </section>
-      </div>
+    {view === 'workout' && blocks && session.workout ? <div className="workout-stack">
+      {course}{elevation}<WorkoutChart blocks={blocks} workout={session.workout} />
+    </div>
+      : <><div className="terrain-panels">{elevation}{course}</div>
         <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
           {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
     <section className="dashboard-controls" aria-label="Ride controls">

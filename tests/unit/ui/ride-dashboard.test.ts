@@ -14,3 +14,13 @@ it('explains that GPS is unavailable when the ride has no course geometry', () =
   expect(markup).toContain('GPS track unavailable for this ride.');
   expect(markup).not.toContain('Selected course with rider position');
 });
+
+it('shows the course fallback, elevation context and timeline alongside separate powers', () => {
+  const plan = { name: 'Intervals', section: null, blocks: [{ durationMs: 10000, targetW: 200 }] };
+  const ride = createRideDashboards(plan, createManualClock(),
+    () => ({ selectedPowerW: 185, cadenceRpm: 0, heartRateBpm: null }));
+  const markup = renderToStaticMarkup(createElement(RideDashboard, { plan, ride, onEnd() {} }));
+  for (const label of ['Course position', 'Terrain profile', 'Workout timeline', 'Interval remaining 0:10', '185 W', '200 W']) {
+    expect(markup).toContain(label);
+  }
+});
