@@ -60,7 +60,6 @@
 .ride-dashboard .dashboard-metrics dd { white-space: normal; overflow-wrap: anywhere; }
 .ride-dashboard .dashboard-panel h2 { font-size: 1rem; margin: 0; }
 .ride-dashboard .course-trace, .ride-dashboard .dashboard-panel svg { background: var(--ov-surface); }
-.ride-dashboard .course-trace canvas { filter: brightness(2.2); }
 .ride-dashboard .route-trace { width: min(100%, 740px); margin: auto; }
 .ride-dashboard .dashboard-trace { stroke: var(--ov-accent); }
 .ride-dashboard .dashboard-cursor { stroke: var(--ov-chart-high); }
@@ -77,3 +76,6 @@
   .ride-dashboard .route-trace { width: min(100%, 78vh); }
   .ride-dashboard .dashboard-controls { padding: .5rem; }
 }
+
+.route-progress-key { color: var(--ov-muted); font-size: .75rem; margin: .15rem .5rem; }
+.route-progress-key span { color: var(--ov-accent); }

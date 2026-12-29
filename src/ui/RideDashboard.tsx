@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
 import { routeSectionPoints } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
+import { firstPassTrace } from './route-trace-progress';
 import './ride-dashboard.css';
 import './desktop-theme.css';
 import { workoutIntervalAt } from '../domain/workout/replay-blocks';
@@ -124,9 +125,12 @@ export function RideDashboard({ plan, ride, onEnd }: {
     return () => window.removeEventListener('keydown', shortcut);
   }, [ride]);
 
+  const ridden = snapshot.routePosition && snapshot.sectionDistanceM !== null
+    ? firstPassTrace(terrain.points, snapshot.routePosition, snapshot.sectionDistanceM) : undefined;
   const course = <section className="dashboard-panel"><h2>Course position</h2>
     {snapshot.routePosition ? <div className="course-trace">
-      <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} />
+      <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} ridden={ridden} />
+      {ridden && <p className="route-progress-key"><span>Ridden</span> · Upcoming</p>}
     </div> : <p>GPS track unavailable for this ride.</p>}
   </section>;
   const elevation = <TerrainChart section={section} points={terrain.points} snapshot={snapshot}
