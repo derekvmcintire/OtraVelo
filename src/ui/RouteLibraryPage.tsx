@@ -14,9 +14,11 @@ import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { FreeRidePreparation } from './FreeRidePreparation';
 import { ReplayPreparation } from './ReplayPreparation';
+import { workoutLink } from './workout-navigation';
 import { WorkoutsPage } from './WorkoutsPage';
 import { RouteTrace } from './RouteTrace';
 import './route-library.css';
+import './ride-chooser.css';
 
 function routeLink(id: string, page = ''): string {
   return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
@@ -151,10 +153,14 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
         </> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
           <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>
           <span>Recorded power replay <strong>{preview.options.replay ? 'Available' : 'Unavailable'}</strong></span></div>
-          {picking ? <><h3>Choose a ride type</h3><div className="ride-options">
+          {picking ? <div className="ride-chooser"><h3>Choose a ride type</h3><div className="ride-options">
+            <div><h4>Power replay</h4><p>{preview.options.replay ? 'Follow the recorded power targets.' : 'No usable power recording.'}</p>
+              <button disabled={!preview.options.replay} onClick={() => { location.hash = routeLink(selected.id, 'replay'); }}>Power replay</button></div>
+            <div><h4>Custom workout</h4><p>Choose a workout for this course.</p><a href={workoutLink('', false, encodeURIComponent(selected.id))}>Select workout</a></div>
+            <div><h4>Free ride</h4><p>{preview.options.freeRide ? 'Ride this course at your pace.' : 'No usable course geometry.'}</p>
             <button disabled={!preview.options.freeRide} onClick={() => { location.hash = routeLink(selected.id, 'free'); }}>Free ride</button>
-            <button disabled={!preview.options.replay} onClick={() => { location.hash = routeLink(selected.id, 'replay'); }}>Power replay</button>
-            <a href={routeLink(selected.id)}>Back to route</a></div></>
+            </div></div>
+            <a href={routeLink(selected.id)}>Back to route</a></div>
           : <a className="primary" href={routeLink(selected.id, 'choose')}>Choose ride type</a>}
         </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
       </section>
