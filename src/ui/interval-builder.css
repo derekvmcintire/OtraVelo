@@ -1,14 +1,20 @@
-.interval-builder { max-width: 58rem; margin: 2rem auto; padding: 0 1.5rem; color: #20352f; font: 1rem/1.45 system-ui, sans-serif; }
-.interval-builder a { color: #176451; }
-.interval-builder h1 { font-size: 2.25rem; margin: .55em 0; }
-.interval-builder fieldset { margin: 0; padding: 0; border: none; }
-.workout-fields, .interval-fields, .row-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
-.interval-builder label, .workout-fields span { display: grid; gap: .3rem; }
-.interval-builder input, .interval-builder select, .interval-builder button { font: inherit; padding: .4rem .6rem; border: 1px solid #a6b7ae; border-radius: .35rem; background: white; }
-.interval-fields input { width: 7rem; }
-.interval-builder ol { padding-left: 2rem; }
-.interval-builder li { border-top: 1px solid #c6d4cb; margin-bottom: 1rem; padding: .7rem .5rem; }
-.row-actions { margin-top: .7rem; gap: .5rem; }
+body:has(.interval-builder) { background: var(--ov-surface); }
+.interval-builder { max-width: 1200px; margin: 1rem auto; color: var(--ov-text); font: 15px/1.4 system-ui,sans-serif; }
+.interval-builder a { color: #70d9ae; }
+.interval-builder h1, .interval-builder h2 { font-size: 1.25rem; margin: .6rem 0; }
+.interval-builder fieldset { border: none; min-width: 0; padding: 0; }
+.workout-fields, .interval-fields, .row-actions, .interval-builder li { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+.interval-builder label { display: grid; gap: .25rem; color: #c1ceda; }
+.interval-builder :is(input,select,button) { font: inherit; padding: .45rem; color: white; background: #293945; border: 1px solid #516575; border-radius: .35rem; }
+.interval-fields input { width: 6rem; }
+.interval-builder ol { padding: 0; counter-reset: step; }
+.interval-builder li { counter-increment: step; margin-bottom: .7rem; align-items: center; justify-content: space-between; }
+.interval-builder li::before { content: counter(step,decimal-leading-zero); }
 .interval-builder button { cursor: pointer; }
-.interval-builder .save-workout { background: #155643; color: white; }
-.interval-builder output { margin-left: 1rem; }
+.interval-builder button:disabled { opacity: .55; cursor: default; }
+.interval-builder .save-workout { background: var(--ov-accent); color: var(--ov-accent-text); width: 100%; font-weight: 700; }
+.interval-builder output { display: block; margin-top: 1rem; }
+.interval-builder [role=alert], .row-actions button:last-child { color: var(--ov-danger); }
+.builder-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; }
+.builder-grid section { padding: 1rem; border-radius: .6rem; background: var(--ov-panel); }
+@media(max-width:1050px) { .builder-grid { grid-template-columns: 1fr; } }

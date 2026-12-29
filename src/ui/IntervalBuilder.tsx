@@ -4,6 +4,7 @@ import type { LibraryItem, LibraryRepository } from '../application/ports/librar
 import { resolveIntervals, validInterval } from '../domain/workout/custom-intervals';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
 import './interval-builder.css';
+import { WorkoutPowerProfile } from './WorkoutPowerProfile';
 
 const firstInterval: WorkoutInterval = { durationMs: 60_000, target: 100, unit: 'watts' };
 
@@ -31,6 +32,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   }, [library]);
   const valid = rows.length > 0 && rows.every(validInterval);
   const blocks = resolveIntervals(rows, ftpW);
+  const totalMs = rows.reduce((sum, row) => sum + row.durationMs, 0);
   const allTargetsKnown = blocks.every(block => block.targetW !== null);
 
   function changeRows(next: WorkoutInterval[]): void { setRows(next); setMessage(''); }
@@ -75,7 +77,10 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       </select></label>
       <label>Workout name<input value={name} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
       <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong></span>
-    </div><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
+    </div>
+    <h2>Power profile</h2>
+    {valid && <WorkoutPowerProfile blocks={blocks} />}
+    <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
         <label>Duration (s)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 1000 : ''}
           onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 1000 })} /></label>
@@ -89,11 +94,13 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
         <button onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
         <button onClick={() => changeRows(rows.filter((_, i) => i !== index))}>Delete</button>
-      </div></li>)}</ol>
-      <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button>
-      <p>{valid ? (rows.reduce((sum, row) => sum + row.durationMs, 0) / 1000) + ' s total' : 'Enter at least one valid interval.'}
+      </div>
+      {!validInterval(row) && <span role="alert">Enter a positive duration and a target of zero or more.</span>}
+      </li>)}</ol>
+      <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
+      <p>{valid ? (totalMs / 1000) + ' s total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>
       <button className="save-workout" disabled={!valid || !name.trim()} onClick={() => void save()}>Save workout</button>
-      <output aria-live="polite">{message}</output>
+      <output aria-live="polite">{message}</output></section></div>
     </fieldset></main>;
 }
