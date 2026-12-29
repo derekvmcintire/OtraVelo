@@ -1,3 +1,4 @@
+import './workout-browser.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan } from '../application/ride/ride-dashboards';
@@ -14,7 +15,14 @@ import { CourseSectionPicker } from './CourseSectionPicker';
 
 function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
   const durationS = blocks.reduce((sum, block) => sum + block.durationMs, 0) / 1000;
+  const peakW = blocks.reduce((peak, block) => Math.max(peak, block.targetW ?? 0), 1);
   return <>
+    {durationS > 0 && <div className="saved-profile" role="img" aria-label="Power profile. See planned targets for values.">
+      {blocks.map(({ durationMs, targetW }, index) => <span key={index} style={{
+        width: durationMs / (durationS * 10) + '%', height: 100 * (targetW ?? 0) / peakW + '%',
+        background: targetW === null ? 'transparent' : targetW >= peakW * .8 ? '#dea452' : '#6398be',
+      }} />)}
+    </div>}
     <div className="course-stats"><span>Workout time <strong>{durationS} s</strong></span></div>
     <details><summary>Planned targets</summary><ol>
       {blocks.map((block, index) => <li key={index}>
@@ -121,12 +129,12 @@ export function WorkoutsPage({ library, entries, settings, workoutId, onRide }: 
     return () => { active = false; };
   }, [library]);
   const items = listed?.ok ? listed.value : [];
-  const selected = items.find(item => encodeURIComponent(item.id) === workoutId);
+  const selected = !workoutId ? items[0] : items.find(item => encodeURIComponent(item.id) === workoutId);
 
-  return <main><h1>Workouts</h1><div className="library-layout">
+  return <main className="workout-browser"><h1>Workouts</h1><div className="library-layout">
     <aside aria-label="Saved workouts">
       {items.length > 0 && <ul>{items.map(item => <li key={item.id}>
-        <a href={'#workouts/' + encodeURIComponent(item.id)} aria-current={item === selected ? 'true' : undefined}>{item.name}</a>
+        <a href={'#workouts/' + encodeURIComponent(item.id)} aria-current={item === selected ? 'true' : undefined}>{item.name}<small>{item === selected ? 'Selected workout' : 'View workout ›'}</small></a>
       </li>)}</ul>}
       <a className="primary" href="?view=builder">Interval builder</a>
     </aside>

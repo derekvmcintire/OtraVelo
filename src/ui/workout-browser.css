@@ -1,0 +1,12 @@
+.route-library main.workout-browser { margin: 1rem auto; }
+.route-library .workout-browser h1 { font-size: 1.6rem; }
+.workout-browser .library-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
+.workout-browser .library-layout aside { background: #1e2932; color: white; border: none; }
+.workout-browser .library-layout ul { max-height: 56vh; overflow: auto; }
+.workout-browser .library-layout li a { padding: 1.1rem; margin-bottom: .6rem; border: 1px solid transparent; background: #26333e; }
+.workout-browser .library-layout li [aria-current] { border-color: #68cba0; }
+.workout-browser .library-layout li small { color: #a5dcca; }
+.workout-browser .library-layout .primary { display: block; background: #68cba0; color: #10251d; text-align: center; font-weight: 700; }
+.saved-profile { background: #1e2932; display: flex; align-items: end; padding: 1rem; height: 100px; border-radius: .5rem; }
+.saved-profile span { min-height: 2px; box-shadow: inset 1px 0 #1e2932; }
+@media(max-width: 800px) { .workout-browser .library-layout { grid-template-columns: 1fr; } }
