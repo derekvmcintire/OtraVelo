@@ -16,6 +16,7 @@ interface PairingSnapshot extends DeviceState {
 export interface PairingSession {
   readonly devices: readonly DeviceDescriptor[];
   snapshot(): PairingSnapshot;
+  subscribe(listener: () => void): () => void;
   connect(device: DeviceDescriptor, connected: boolean): void;
   assign(role: DeviceRole, device: DeviceDescriptor | null): void;
   start(): boolean;
@@ -26,6 +27,8 @@ export function createPairingSession(devices: readonly DeviceDescriptor[], clock
   sample: () => ReadonlyMap<string, SensorReading>): PairingSession {
   let state: DeviceState = initialDeviceState;
   let ride: RideSessionController | null = null;
+  const listeners = new Set<() => void>();
+  function notify(): void { for (const listener of listeners) listener(); }
   function snapshot(): PairingSnapshot {
     const trainer = devices.find(device => device.id === connectedSource(state, 'trainer'));
     return { ...state, active: !!ride, ready: !!connectedSource(state, 'power'), limits: trainer?.limits ?? {},
@@ -36,13 +39,16 @@ export function createPairingSession(devices: readonly DeviceDescriptor[], clock
   }
   return {
     devices, snapshot,
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     connect(device: DeviceDescriptor, connected: boolean): void {
       state = setConnected(state, device.id, connected);
       record();
+      notify();
     },
     assign(role: DeviceRole, device: DeviceDescriptor | null): void {
       state = selectRole(state, role, device);
       record();
+      notify();
     },
     start(): boolean {
       if (ride || !connectedSource(state, 'power')) return false;

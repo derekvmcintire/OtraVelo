@@ -8,7 +8,8 @@ const roleNames = { power: 'Power source', trainer: 'Trainer control', heartRate
 export function DevicesPage({ session, embedded = false }: { session: PairingSession; embedded?: boolean }): ReactElement {
   const [state, update] = useState(session.snapshot);
   const refresh = () => update(session.snapshot());
-  return <main className="devices">{!embedded && <nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>}
+  const Container = embedded ? 'div' : 'main';
+  return <Container className="devices">{!embedded && <nav><a href="./">Route library</a><a href="?view=devices">Bluetooth diagnostics</a></nav>}
     <h1>Devices</h1>
     {embedded && <p role="status">Connected devices: {Object.values(state.connections).filter(status => status === 'connected').length}</p>}
     <div className="device-columns"><section><h2>Simulated devices</h2>
@@ -37,7 +38,7 @@ export function DevicesPage({ session, embedded = false }: { session: PairingSes
         {' · Power '}{state.readings.selectedPowerW ?? '—'} W · HR {state.readings.heartRateBpm ?? '—'} bpm · Cadence {state.readings.cadenceRpm ?? '—'} rpm</p>
       <button disabled={!state.active && !state.ready} onClick={() => { if (state.active) session.end(); else session.start(); refresh(); }}>
         {state.active ? 'End simulated ride' : 'Start simulated ride'}</button>
-    </section>}</main>;
+    </section>}</Container>;
 }
 
 export function DeviceControl({ session, open, onOpenChange }: {
@@ -45,6 +46,8 @@ export function DeviceControl({ session, open, onOpenChange }: {
 }): ReactElement {
   const panel = useRef<HTMLDialogElement>(null);
   const [localOpen, setLocalOpen] = useState(false);
+  const [status, setStatus] = useState(session.snapshot);
+  useEffect(() => session.subscribe(() => setStatus(session.snapshot())), [session]);
   const expanded = open ?? localOpen;
   const setExpanded = onOpenChange ?? setLocalOpen;
   useEffect(() => {
@@ -53,7 +56,7 @@ export function DeviceControl({ session, open, onOpenChange }: {
   }, [expanded]);
   return <>
     <button className="device-toggle" aria-haspopup="dialog" aria-expanded={expanded}
-      onClick={() => setExpanded(true)}>Devices<span>{session.snapshot().ready ? 'Power connected' : 'No power source'}</span></button>
+      onClick={() => setExpanded(true)}>Devices<span>{status.ready ? 'Power connected' : 'No power source'}</span></button>
     <dialog className="device-panel" aria-label="Devices" ref={panel} onClose={() => setExpanded(false)}>
       <button className="close-devices" onClick={() => panel.current?.close()}>Close devices</button>
       {expanded && <DevicesPage session={session} embedded />}

@@ -112,7 +112,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
         setRide({ ...ride, ended: true });
       }} />)}
     <div hidden={ride !== null}>
-    {needsPower && !devicesOpen && !historyOpen && <p className="ride-start-message" role="alert">
+    {needsPower && !historyOpen && <p className="ride-start-message" role="alert">
       Select a connected simulated power source in <button onClick={() => setDevicesOpen(true)}>Devices</button> to start.
     </p>}
     {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />

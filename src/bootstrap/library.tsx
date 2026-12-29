@@ -7,7 +7,7 @@ import { protectRideJournal } from '../adapters/persistence/ride-journal-locks';
 import { sampleSimulatedDevices, simulatedDevices } from '../adapters/simulated-pairing';
 import { createPairingSession } from '../application/devices/pairing-session';
 import { createRouteLibrary } from '../application/library/route-library';
-import { createRideDashboards } from '../application/ride/ride-dashboards';
+import { createPairedRide } from '../application/ride/ride-dashboards';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
 import { createRideHistory } from '../application/ride/ride-history';
 import { createTrainerCoordinator } from '../application/ride/trainer-coordinator';
@@ -26,15 +26,15 @@ export async function startLibrary(container: HTMLElement): Promise<void> {
   const devices = createPairingSession(simulatedDevices, clock, sampleSimulatedDevices);
 
   function launchRide(plan: DashboardPlan): RideDashboards | null {
-    const { ready, limits, selected } = devices.snapshot();
+    const { ready, limits } = devices.snapshot();
     if (!ready) return null;
     const sessionId = crypto.randomUUID();
-    const trainer = selected.trainer && createTrainerCoordinator({
+    const trainer = createTrainerCoordinator({
       sendCommand(commandId) {
         if (trainer) trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
       },
     }, clock, limits, 1_000, sessionId);
-    return createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer || undefined,
+    return createPairedRide(plan, clock, devices, trainer,
       { sessionId, journal: journal.forRecording(sessionId) });
   }
 
