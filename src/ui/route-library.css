@@ -3,6 +3,7 @@ body:has(.route-library) { margin: 0; background: #f7f8f4; }
 .route-library a { color: #146452; }
 .route-library header { background: #143d34; color: #fff; padding: 0 5vw; min-height: 64px; display: flex; align-items: center; gap: 3rem; }
 .route-library header a { color: white; text-decoration: none; }
+.route-library header a[aria-disabled=true] { opacity: .65; }
 .route-library nav { display: flex; gap: 1.6rem; }
 .route-library nav [aria-current] { border-bottom: 2px solid #e7c777; }
 .route-library .brand { font-size: 1.45rem; font-weight: 750; }

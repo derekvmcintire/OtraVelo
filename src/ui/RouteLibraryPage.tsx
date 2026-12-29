@@ -6,6 +6,7 @@ import type { DashboardPlan, RideDashboards } from '../application/ride/ride-das
 import type { RideHistory } from '../application/ride/ride-history';
 import { createRouteSection } from '../domain/route/route';
 import { DeviceControl } from './DevicesPage';
+import { LibraryHeader } from './LibraryHeader';
 import { RideDashboard } from './RideDashboard';
 import { RideHistoryPage, SavedRideSummary } from './RideHistoryPage';
 import { FinishedRideSummary } from './RideSummary';
@@ -33,6 +34,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
   const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards; ended: boolean } | null>(null);
+  const [recordingSaved, setRecordingSaved] = useState(false);
   const [offline, setOffline] = useState<boolean | null>(null);
   const [needsPower, setNeedsPower] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   function startRide(plan: DashboardPlan): void {
     const session = launchRide(plan);
     setNeedsPower(!session);
-    if (session) setRide({ session, plan, ended: false });
+    if (session) { setRecordingSaved(false); setRide({ session, plan, ended: false }); }
   }
 
   const totalM = preview?.segments.reduce((sum, segment) => sum + segment.lengthM, 0) ?? 0;
@@ -97,19 +99,17 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const replaySelected = page === 'replay' && preview?.options.replay;
   const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
-    <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="#routes">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
-      <a href="#routes" aria-current={workoutsOpen || historyOpen ? undefined : 'page'}>Routes</a>
-      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a>
-      <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="?view=devices">Bluetooth diagnostics</a>
-    </nav>}
+    <LibraryHeader current={ride ? undefined : workoutsOpen ? 'workouts' : historyOpen ? 'history' : 'routes'}
+      riding={!!ride && !ride.ended} saving={ride?.ended && !recordingSaved}
+      onNavigate={() => { if (ride?.ended && recordingSaved) setRide(null); }}>
       <DeviceControl session={devices} open={devicesOpen} onOpenChange={open => {
         setDevicesOpen(open);
         if (!open && devices.snapshot().ready) setNeedsPower(false);
       }} />
       {!ride && offlineReady && <p className="offline-status" role="status">{offline === null
         ? 'Preparing offline access…' : offline ? 'Available offline' : 'Offline setup unavailable'}</p>}
-    </header>
-    {ride && (ride.ended ? <FinishedRideSummary ride={ride.session} name={ride.plan.name} history={history} onClose={() => setRide(null)} />
+    </LibraryHeader>
+    {ride && (ride.ended ? <FinishedRideSummary ride={ride.session} name={ride.plan.name} history={history} onSaved={setRecordingSaved} onClose={() => setRide(null)} />
       : <RideDashboard ride={ride.session} plan={ride.plan} onEnd={() => {
         ride.session.end();
         setRide({ ...ride, ended: true });

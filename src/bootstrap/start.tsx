@@ -3,6 +3,7 @@ import { DeviceControl, DevicesPage } from '../ui/DevicesPage';
 import { createRoot } from 'react-dom/client';
 import { openIndexedLibrary } from '../adapters/persistence/indexed-library';
 import { createBluetoothDiagnostic } from '../adapters/web-bluetooth-diagnostic';
+import { LibraryHeader } from '../ui/LibraryHeader';
 import { IntervalBuilder } from '../ui/IntervalBuilder';
 import { App } from '../ui/App';
 import { RiderSettingsPage } from '../ui/RiderSettingsPage';
@@ -26,7 +27,8 @@ export function start(container: HTMLElement): void {
               const result = await library.value.read(item.id, item.version);
               return result.ok && result.value.kind === 'workout' && result.value.type === 'custom' ? [item] : [];
             }));
-            root.render(<><DeviceControl session={session} /><IntervalBuilder library={library.value} initialFtpW={saved.value?.settings.profile.ftpW ?? null}
+            root.render(<><div className="route-library"><LibraryHeader current="workouts"><DeviceControl session={session} /></LibraryHeader></div>
+              <IntervalBuilder library={library.value} initialFtpW={saved.value?.settings.profile.ftpW ?? null}
               saved={workouts.flat()} /></>);
             return;
           }
