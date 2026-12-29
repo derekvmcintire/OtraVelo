@@ -94,7 +94,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const replaySelected = page === 'replay' && preview?.options.replay;
   const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
-    <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="./">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
+    <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="#routes">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
       <a href="#routes" aria-current={workoutsOpen || devicesOpen || historyOpen ? undefined : 'page'}>Routes</a>
       <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a>
       <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>

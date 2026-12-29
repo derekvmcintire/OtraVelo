@@ -200,9 +200,40 @@ try {
     await page.click('a', 'View in History');
     await page.click('a', 'Back to History');
     await page.waitFor('location.hash === "#history" && document.querySelectorAll(".ride-history li").length === 1');
+
+    await page.click('nav a', 'Workouts');
+    await page.waitFor('document.querySelector("h1")?.textContent === "Workouts"');
+    await page.click('nav a', 'Devices');
+    await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
+    await page.click('nav a', 'History');
+    await page.click('.brand', 'OtraVelo');
+    await page.click('a', 'Choose ride type');
+    await page.click('button', 'Free ride');
+    await page.click('button', 'Start free ride');
+    await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Measured power185 W")'
+      + ' || !!document.querySelector(".ride-start-message")');
+    assert.equal(await page.evaluate('!!document.querySelector(".ride-start-message")'), false,
+      'Returning from History must allow another ride without pairing');
+    await page.screenshot('offline-second-ride');
+    await page.evaluate('window.advanceRide(1000)');
+    await page.click('button', 'End ride');
+    await page.waitFor('document.querySelector("main [role=status]")?.textContent === "Ride saved."');
+    await page.click('button', 'Back to preparation');
+    await page.click('nav a', 'Devices');
+    await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
+    await page.evaluate('document.querySelector(\'[aria-label="Disconnect Smart trainer"]\').click()');
+    await page.waitFor('!!document.querySelector(\'[aria-label="Reconnect Smart trainer"]\')');
+    await page.click('nav a', 'Routes');
+    await page.click('a', 'Choose ride type');
+    await page.click('button', 'Free ride');
+    await page.click('button', 'Start free ride');
+    await page.waitFor('!!document.querySelector(".ride-start-message")');
+    await page.click('nav a', 'History');
+    await page.waitFor('document.querySelectorAll(".ride-history li").length === 2');
+
     await page.call('Page.reload');
-    await page.waitFor('document.querySelectorAll(".ride-history li").length === 1');
-    await page.click('.ride-history a', 'View summary');
+    await page.waitFor('document.querySelectorAll(".ride-history li").length === 2');
+    await page.click('.ride-history li:first-child a', 'View summary');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Average measured power185 W")');
     await page.screenshot('offline-summary');
 
@@ -236,7 +267,7 @@ try {
     await page.click('nav a', 'Bluetooth diagnostics');
     await page.waitFor('Array.from(document.querySelectorAll("h2")).some(node => node.textContent === "Bluetooth diagnostics")');
   });
-  globalThis.console.log('Chrome 1280 × 720: two clean installs, offline cold launch, simulated ride, saved History, FIT download and offline reimport passed.');
+  globalThis.console.log('Chrome 1280 × 720: two clean installs, offline launch, two rides with one pairing, explicit disconnect, History, FIT export and reimport passed.');
 } finally {
   await stopServer();
   for (const profile of installed) {
