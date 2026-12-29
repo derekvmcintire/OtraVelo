@@ -1,6 +1,7 @@
 import { maxPhysicsStepMs, stepVirtualSpeed } from '../../domain/physics/virtual-speed';
 import type { ControlMode, RiderProfile } from '../../domain/profile/rider-settings';
 import { createRouteCursor } from '../../domain/route/route-cursor';
+import type { RouteCursor } from '../../domain/route/route-cursor';
 import type { RouteSection } from '../../domain/route/route';
 import type { RideSession } from '../../domain/session/ride-session';
 import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
@@ -34,6 +35,7 @@ export interface DashboardSnapshot {
   readonly speedMps: number | null;
   readonly distanceM: number;
   readonly sectionDistanceM: number | null;
+  readonly routePosition: RouteCursor | null;
   readonly gradeRatio: number | null;
   readonly elevationM: number | null;
   readonly blocks: readonly ReplayBlock[] | null;
@@ -103,6 +105,7 @@ export function createRideDashboards(
       availableModes: availableModes(), adjustment: adjustment(), checkpointFailed,
       targetW: session.phase === 'active' ? plannedTargetAt(blocks ?? [], session) : null,
       sectionDistanceM: cursor?.sectionDistanceM() ?? null,
+      routePosition: position ?? null,
       gradeRatio: position?.gradeRatio ?? null,
       elevationM: position?.elevationM ?? null,
       confirmedMode: trainer ? trainer.state().acknowledged?.mode ?? null : 'uncontrolled',

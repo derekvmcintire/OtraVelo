@@ -116,6 +116,19 @@ async function withChrome(profile, use) {
   finally { await chrome.close(); }
 }
 
+async function pairTrainerPower(page) {
+  await page.click('nav a', 'Devices');
+  await page.waitFor('!!document.querySelector(".devices")');
+  await page.evaluate('document.querySelector(\'[aria-label="Pair Smart trainer"]\').click()');
+  await page.waitFor('!!document.querySelector(".devices select option[value=trainer]")');
+  await page.evaluate(`(() => {
+    const power = [...document.querySelectorAll('.devices label')].find(label => label.firstChild.textContent === 'Power source');
+    const select = power.querySelector('select');
+    select.value = 'trainer';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+}
+
 const folder = await mkdtemp(join(tmpdir(), 'otravelo-offline-'));
 const installed = new Set();
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort: true } });
@@ -176,23 +189,19 @@ try {
     await page.call('Page.reload');
     await page.waitFor(appReady + ' && typeof window.advanceRide === "function"');
 
-    await page.click('nav a', 'Devices');
-    await page.waitFor('!!document.querySelector(".devices")');
-    await page.evaluate('document.querySelector(\'[aria-label="Pair Smart trainer"]\').click()');
-    await page.waitFor('!!document.querySelector(".devices select option[value=trainer]")');
-    await page.evaluate(`(() => {
-      const power = [...document.querySelectorAll('.devices label')].find(label => label.firstChild.textContent === 'Power source');
-      const select = power.querySelector('select');
-      select.value = 'trainer';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
+    await pairTrainerPower(page);
     await page.click('nav a', 'Routes');
     await page.click('a', 'Choose ride type');
     await page.click('button', 'Free ride');
     await page.click('button', 'Start free ride');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Measured power185 W")');
+    const markerTop = 'document.querySelector(".route-trace-rider")?.style.top';
+    await page.waitFor(markerTop);
+    const startTop = Number.parseFloat(await page.evaluate(markerTop));
+    await page.waitFor('!!document.querySelector(".terrain-panels svg")');
     await page.evaluate('window.advanceRide(1000)');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Ride time0:01")');
+    assert(Number.parseFloat(await page.evaluate(markerTop)) < startTop, 'Juniper Loop starts northbound');
     await page.screenshot('offline-ride');
 
     await page.click('button', 'End ride');
@@ -232,10 +241,27 @@ try {
     const { root } = await page.call('DOM.getDocument');
     const { nodeId } = await page.call('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
     await page.call('DOM.setFileInputFiles', { nodeId, files: [exported] });
-    await page.waitFor('document.querySelector("[aria-label=\\"Route preview\\"] h2")?.textContent.startsWith("otravelo-")');
+    const importedCourse = 'document.querySelector("[aria-label=\\"Route preview\\"] h2")?.textContent.startsWith("otravelo-")';
+    await page.waitFor(importedCourse);
+    const importedRoute = await page.evaluate('location.hash');
+    await page.call('Page.addScriptToEvaluateOnNewDocument', { source: fakeClock });
+    await page.call('Page.reload');
+    await page.waitFor(importedCourse + ' && typeof window.advanceRide === "function"');
+    await pairTrainerPower(page);
+    await page.evaluate('location.hash = ' + JSON.stringify(importedRoute));
+    await page.click('a', 'Choose ride type');
+    await page.click('button', 'Free ride');
+    await page.click('button', 'Start free ride');
+    await page.waitFor('!!document.querySelector(".ride-dashboard .route-trace-rider")');
+    await page.screenshot('offline-imported-course');
+    await page.evaluate('window.advanceRide(1000)');
+    await page.click('button', 'End ride');
+    await page.waitFor('document.querySelector("main [role=status]")?.textContent === "Ride saved."');
+    await page.click('button', 'Back to preparation');
     await page.click('nav a', 'Bluetooth diagnostics');
     await page.waitFor('Array.from(document.querySelectorAll("h2")).some(node => node.textContent === "Bluetooth diagnostics")');
   });
+  globalThis.console.log('Offline course position passed for Juniper Loop and the reloaded FIT course.');
   globalThis.console.log('Chrome 1280 × 720: two clean installs, offline cold launch, simulated ride, saved History, FIT download and offline reimport passed.');
 } finally {
   await stopServer();

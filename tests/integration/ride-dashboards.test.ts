@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { createManualClock } from '../../src/adapters/manual-clock';
 import { createRideDashboards } from '../../src/application/ride/ride-dashboards';
 import { createTrainerCoordinator } from '../../src/application/ride/trainer-coordinator';
-import { createRouteSection, indexRoute } from '../../src/domain/route/route';
+import { getDefaultCourse } from '../../src/domain/route/default-course';
+import { createRouteSection, indexRoute, sampleRoute } from '../../src/domain/route/route';
 
 const route = indexRoute([
   { latitudeDeg: 0, longitudeDeg: 0, elevationM: 10 },
@@ -72,6 +73,31 @@ it('opens a free ride without a workout and records route positions from the sel
   const samples = ride.getRecordedActivity()?.samples;
   expect(samples?.[0].routePosition?.longitudeDeg).toBeCloseTo(0.002 * 20 / section.route.lengthM);
   expect(samples?.[1].routePosition?.cumulativeDistanceM).toBeGreaterThan(0);
+});
+
+it('exposes the live GPS position through a trimmed reversal and a closed lap', () => {
+  const cropped = createRouteSection(section.route, 20, 20.5);
+  const loop = indexRoute(getDefaultCourse().route.points.map(point => ({
+    latitudeDeg: point.latitudeDeg / 1_000, longitudeDeg: point.longitudeDeg / 1_000, elevationM: null,
+  })));
+  if (!cropped.ok || !loop.ok) throw new Error('Invalid synthetic course');
+  const closed = createRouteSection(loop.value, 0, loop.value.lengthM);
+  if (!closed.ok) throw new Error(closed.error.code);
+  const clock = createManualClock();
+  const read = () => ({ selectedPowerW: 185, cadenceRpm: null, heartRateBpm: null });
+  const openRide = createRideDashboards({ name: 'Trimmed', section: cropped.value, blocks: null }, clock, read);
+  const loopRide = createRideDashboards({ name: 'Loop', section: closed.value, blocks: null }, clock, read);
+  expect(openRide.snapshot().routePosition?.longitudeDeg).toBeCloseTo(sampleRoute(section.route, 20)!.longitudeDeg, 10);
+  clock.advanceBy(1_000);
+  const turning = openRide.tick();
+  expect(turning.routePosition?.direction).toBe('reverse');
+  const reverseOffsetM = 2 * cropped.value.lengthM - turning.distanceM;
+  expect(turning.routePosition?.longitudeDeg).toBeCloseTo(sampleRoute(section.route, 20 + reverseOffsetM)!.longitudeDeg, 10);
+  const lapping = loopRide.tick();
+  expect(lapping.distanceM).toBeGreaterThan(closed.value.lengthM);
+  const wrapped = sampleRoute(loop.value, lapping.distanceM % closed.value.lengthM)!;
+  expect(lapping.routePosition?.latitudeDeg).toBeCloseTo(wrapped.latitudeDeg, 10);
+  expect(lapping.routePosition?.longitudeDeg).toBeCloseTo(wrapped.longitudeDeg, 10);
 });
 
 it('shares adjustments across modes and releases control during a manual pause', () => {

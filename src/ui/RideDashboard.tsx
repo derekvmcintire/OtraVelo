@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
 import { routeSectionPoints } from '../domain/route/route';
+import { RouteTrace } from './RouteTrace';
 import './ride-dashboard.css';
 
 const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Terrain difficulty', resistance: 'Manual resistance' };
@@ -37,11 +38,11 @@ function WorkoutChart({ blocks, workout }: {
   </section>;
 }
 
-function TerrainChart({ section, snapshot, imperial, zoom, setZoom }: {
+function TerrainChart({ section, points, snapshot, imperial, zoom, setZoom }: {
+  points: ReturnType<typeof routeSectionPoints>;
   section: DashboardPlan['section']; snapshot: DashboardSnapshot; imperial: boolean;
   zoom: number; setZoom: (zoom: number) => void;
 }): ReactElement {
-  const points = useMemo(() => section ? routeSectionPoints(section) : [], [section]);
   if (!section || snapshot.sectionDistanceM === null) {
     return <section className="dashboard-panel"><h2>Terrain profile</h2><p>This ride has no course geometry.</p></section>;
   }
@@ -77,6 +78,13 @@ export function RideDashboard({ plan, ride, onEnd }: {
   const [snapshot, setSnapshot] = useState(ride.snapshot);
   const [view, setView] = useState(plan.blocks ? 'workout' : 'terrain');
   const [zoom, setZoom] = useState(1);
+  const section = plan.section;
+  const terrain = useMemo(() => {
+    const points = section ? routeSectionPoints(section) : [];
+    // Include the closing connector for loops with distinct endpoints.
+    const trace = section?.isClosed ? [...points, points[0]] : points;
+    return { points, segments: section ? [{ points: trace }] : [] };
+  }, [section]);
   const { session, readings, targetW, speedMps, distanceM, gradeRatio, elevationM, confirmedMode, selectedMode, availableModes, adjustment, blocks, checkpointFailed } = snapshot;
   const paused = session.phase === 'paused';
   const imperial = plan.profile?.units === 'imperial';
@@ -133,7 +141,14 @@ export function RideDashboard({ plan, ride, onEnd }: {
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
     {view === 'workout' && blocks && session.workout ? <WorkoutChart blocks={blocks} workout={session.workout} />
-      : <><TerrainChart section={plan.section} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
+      : <><div className="terrain-panels">
+        <TerrainChart section={section} points={terrain.points} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
+        <section className="dashboard-panel"><h2>Course position</h2>
+          {snapshot.routePosition ? <div className="course-trace">
+            <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} />
+          </div> : <p>GPS track unavailable for this ride.</p>}
+        </section>
+      </div>
         <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
           {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
     <section className="dashboard-controls" aria-label="Ride controls">
