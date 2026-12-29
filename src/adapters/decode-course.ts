@@ -1,4 +1,4 @@
-import type { DecodeCourse } from '../application/ports/route-import';
+import type { CoursePreview, DecodeCourse } from '../application/ports/route-import';
 import { getImportedRideOptions } from '../domain/activity/imported-ride-options';
 import { indexRoute } from '../domain/route/route';
 import type { RoutePoint } from '../domain/route/route';
@@ -6,7 +6,7 @@ import type { RoutePoint } from '../domain/route/route';
 export const decodeCourse: DecodeCourse = async (source, format) => {
   const invalid = { ok: false, error: { code: 'unusable-course' } } as const;
   let parts: readonly (readonly RoutePoint[])[];
-  let replay = false;
+  let replaySource: CoursePreview['replaySource'];
   if (format === 'gpx') {
     const { decodeGpxCourse } = await import('./gpx/decode-gpx-course');
     const course = await decodeGpxCourse(source);
@@ -16,7 +16,7 @@ export const decodeCourse: DecodeCourse = async (source, format) => {
     const { decodeFitActivity } = await import('./fit/decode-fit-activity');
     const fit = await decodeFitActivity(source);
     if (!fit.ok) return invalid;
-    replay = getImportedRideOptions(fit.value.capabilities).replay;
+    if (getImportedRideOptions(fit.value.capabilities).replay) replaySource = fit.value;
     const segments: RoutePoint[][] = [];
     let current: RoutePoint[] = [];
     for (const { position, elevationM } of fit.value.records) {
@@ -30,6 +30,6 @@ export const decodeCourse: DecodeCourse = async (source, format) => {
     const result = indexRoute(points);
     return result.ok ? [result.value] : [];
   });
-  const options = { freeRide: segments.length > 0, replay };
-  return options.freeRide || replay ? { ok: true, value: { segments, options } } : invalid;
+  const options = { freeRide: segments.length > 0, replay: !!replaySource };
+  return options.freeRide || options.replay ? { ok: true, value: { segments, options, replaySource } } : invalid;
 };

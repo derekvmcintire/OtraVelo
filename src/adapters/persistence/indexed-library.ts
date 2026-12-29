@@ -42,14 +42,20 @@ function validContent(value: unknown): value is LibraryContent {
         object(p) && typeof p.latitudeDeg === 'number' && typeof p.longitudeDeg === 'number'
         && (p.elevationM === null || typeof p.elevationM === 'number'))
         && indexRoute(value.points).ok;
-    case 'workout':
+    case 'workout': {
       if (value.type === 'custom') {
         return Array.isArray(value.intervals) && value.intervals.length > 0 && value.intervals.every(validInterval);
       }
+      const selection = value.selection;
+      if (selection !== undefined && !(object(selection) && nonnegative(selection.startMs)
+        && Number.isSafeInteger(selection.startMs) && nonnegative(selection.endMs)
+        && Number.isSafeInteger(selection.endMs) && selection.endMs > selection.startMs
+        && validVersion(selection.averagingMs) && nonnegative(selection.scalePct))) return false;
       return value.type === 'replay' && validId(value.sourceId) && validId(value.routeId) && validVersion(value.routeVersion)
         && Array.isArray(value.blocks) && value.blocks.length > 0 && value.blocks.every(block =>
           object(block) && validDuration(block.durationMs)
           && (block.targetW === null || nonnegative(block.targetW)));
+    }
     default:
       return false;
   }
@@ -119,8 +125,11 @@ function repository(db: IDBDatabase): LibraryRepository {
       }
       if (content.kind === 'workout' && content.type === 'replay') {
         const route: unknown = await request(versions.get([content.routeId, content.routeVersion]));
-        if (!object(route) || !object(route.content) || route.content.kind !== 'route'
-          || route.content.sourceId !== content.sourceId) return failure('missing-entry');
+        if (!object(route) || !object(route.content)) return failure('missing-entry');
+        const importedRoute = content.selection && route.content.kind === 'source' && route.content.format === 'fit'
+          && content.routeId === content.sourceId;
+        const savedRoute = route.content.kind === 'route' && route.content.sourceId === content.sourceId;
+        if (!importedRoute && !savedRoute) return failure('missing-entry');
       }
       const item = { id, name: name.trim(), kind: content.kind, version: expectedVersion + 1 };
       await request(versions.add({ id, version: item.version, content }));

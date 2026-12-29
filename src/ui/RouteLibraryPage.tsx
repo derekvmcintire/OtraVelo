@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
+import type { RiderSettings } from '../domain/profile/rider-settings';
+import { ReplayPreparation } from './ReplayPreparation';
 import { RouteTrace } from './RouteTrace';
 import './route-library.css';
 
@@ -11,6 +13,7 @@ function routeLink(id: string, page = ''): string {
 
 export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
+  const [settings, setSettings] = useState<RiderSettings | null | undefined>(undefined);
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,6 +28,9 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
     const onHash = () => setHash(location.hash);
     addEventListener('hashchange', onHash);
     let active = true;
+    void library.settings().then(result => {
+      if (active) setSettings(result.ok ? result.value?.settings ?? null : null);
+    });
     void library.list().then(result => {
       if (!active) return;
       if (result.ok) setEntries(result.value);
@@ -72,7 +78,11 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
         {message && <p role="alert">{message}</p>}
       </aside>
       <section aria-label="Route preview"><h2>{selected.name}</h2>
-        {preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
+        {mode === 'Power replay' && preview?.replaySource ? <>
+        {settings === undefined ? <p>Loading preferences…</p> : <ReplayPreparation key={selected.id}
+          source={preview.replaySource} entry={selected} library={library} settings={settings} />}
+        <a href={routeLink(selected.id, 'choose')}>Change ride type</a>
+      </> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
           <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>
           <span>Recorded power replay <strong>{preview.options.replay ? 'Available' : 'Unavailable'}</strong></span></div>
           {picking ? <><h3>Choose a ride type</h3><div className="ride-options">

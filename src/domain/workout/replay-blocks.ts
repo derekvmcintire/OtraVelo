@@ -9,12 +9,19 @@ interface ReplayRecord {
   readonly cadenceRpm: number | null;
 }
 
-interface ReplaySource {
+export interface ReplaySource {
   readonly records: readonly ReplayRecord[];
   readonly timerEvents: readonly {
     readonly timestampMs: number | null;
     readonly type: string | number | null;
   }[];
+}
+
+export interface ReplaySelection {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly averagingMs: number;
+  readonly scalePct: number;
 }
 
 export interface ReplayBlock {
@@ -64,6 +71,7 @@ function validTimestamp(timestampMs: number | null): timestampMs is number {
 export function generateReplayBlocks(
   source: ReplaySource,
   blockDurationMs = defaultBlockDurationMs,
+  window?: { readonly startMs: number; readonly endMs: number },
 ): ReplayResult {
   if (!Number.isSafeInteger(blockDurationMs) || blockDurationMs < 1) {
     return { ok: false, error: { code: 'invalid-block-duration' } };
@@ -75,6 +83,13 @@ export function generateReplayBlocks(
   if (!validTimestamp(firstTimestampMs) || !validTimestamp(lastTimestampMs)
     || lastTimestampMs <= firstTimestampMs
     || !Number.isSafeInteger(lastTimestampMs - firstTimestampMs)) {
+    return { ok: false, error: { code: 'invalid-replay-timing' } };
+  }
+
+  const startWindow = firstTimestampMs + (window?.startMs ?? 0);
+  const endWindow = firstTimestampMs + (window?.endMs ?? lastTimestampMs - firstTimestampMs);
+  if (!Number.isSafeInteger(startWindow) || !Number.isSafeInteger(endWindow)
+    || startWindow < firstTimestampMs || endWindow > lastTimestampMs || startWindow >= endWindow) {
     return { ok: false, error: { code: 'invalid-replay-timing' } };
   }
 
@@ -132,10 +147,12 @@ export function generateReplayBlocks(
       ? record.powerW : null;
 
     function addActiveTime(untilMs: number): void {
-      if (!running) return;
-      const freshMs = Math.max(0, Math.min(untilMs, freshUntilMs) - offsetMs);
+      const start = Math.max(startWindow, offsetMs);
+      const end = Math.min(endWindow, untilMs);
+      if (!running || start >= end) return;
+      const freshMs = Math.max(0, Math.min(end, freshUntilMs) - start);
       if (!stopped) addTime(freshMs, powerW);
-      addTime(untilMs - offsetMs - freshMs, null);
+      addTime(end - start - freshMs, null);
     }
 
     while (event && event.timestampMs < endMs) {

@@ -28,3 +28,7 @@ body:has(.route-library) { margin: 0; background: #f7f8f4; }
 .library-layout .primary, .ride-options button { display: inline-block; padding: .65rem 1rem; font: inherit; border: 0; border-radius: .35rem; cursor: pointer; background: #175c49; color: white; text-decoration: none; }
 .ride-options button:disabled { background: #e5e8e4; color: #59665e; cursor: default; }
 @media (max-width: 680px) { .library-layout { grid-template-columns: 1fr; } .route-library header { gap: 1.2rem; } }
+.replay-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.5rem; }
+.replay-inputs label { display: grid; gap: .25rem; color: #394f45; }
+.replay-preparation input, .replay-preparation button { box-sizing: border-box; min-width: 0; padding: .35rem; font: inherit; }
+.replay-preparation svg { display: block; width: 100%; margin-top: 1rem; background: #edf2ec; color: #146452; }

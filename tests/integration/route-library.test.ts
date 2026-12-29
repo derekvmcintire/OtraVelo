@@ -38,6 +38,16 @@ it('offers both ride types for timed FIT power and rejects corrupt or unsupporte
   expect(await library.preview(imported.value)).toMatchObject({ value: { options: { freeRide: true, replay: true } } });
   expect(await library.importFile(new File(['bad'], 'broken.fit'))).toMatchObject({ error: { code: 'unusable-course' } });
   expect(await library.importFile(new File(['bad'], 'unknown.txt'))).toMatchObject({ error: { code: 'unsupported-format' } });
+  const selection = { startMs: 200, endMs: 800, averagingMs: 300, scalePct: 50 };
+  const blocks = [{ targetW: 92.5, durationMs: 300 }, { targetW: 92.5, durationMs: 300 }];
+  expect((await library.saveReplay(imported.value, 'Trimmed copy', selection, blocks)).ok).toBe(true);
+  const items = await db.value.list();
+  const saved = items.ok && items.value.find(item => item.kind === 'workout');
+  if (!saved) throw new Error('Missing saved workout');
+  expect(await db.value.read(saved.id)).toMatchObject({ value: { selection, blocks, sourceId: imported.value.id } });
+  const original = await db.value.read(imported.value.id);
+  if (!original.ok || original.value.kind !== 'source') throw new Error('Missing original');
+  expect(new Uint8Array(await original.value.bytes.arrayBuffer())).toEqual(bytes);
   const entries = await library.list();
   expect(entries.ok && entries.value.length).toBe(2);
   db.value.close();
