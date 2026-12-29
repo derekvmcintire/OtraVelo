@@ -1,3 +1,4 @@
+import './replay-layout.css';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
@@ -7,8 +8,11 @@ import type { RiderSettings } from '../domain/profile/rider-settings';
 import { generateReplayBlocks, scaleReplayBlocks } from '../domain/workout/replay-blocks';
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
-export function ReplayPreparation({ source, entry, library, settings, onRide }: {
-  source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
+import { RouteTrace } from './RouteTrace';
+import type { Route } from '../domain/route/route';
+
+export function ReplayPreparation({ segments, source, entry, library, settings, onRide }: {
+  segments: readonly Route[]; source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
   onRide: (blocks: readonly ReplayBlock[]) => void;
 }): ReactElement {
   const spanMs = (source.records.at(-1)?.timestampMs ?? 0) - (source.records[0]?.timestampMs ?? 0);
@@ -53,8 +57,11 @@ export function ReplayPreparation({ source, entry, library, settings, onRide }: 
       <input aria-label={label + ' seconds'} type="number" min="0" max={spanMs / 1000}
         step="0.001" value={value} onChange={e => update(e.target.value)} /></label>;
   }
-  return <div className="replay-preparation"><h3>Prepare power replay</h3>
-    <div className="replay-inputs">{boundary('Start', start, setStart)}{boundary('End', end, setEnd)}
+  return <div className="replay-preparation"><section><h3>Full course</h3>
+    {segments.length ? <div className="course-trace"><RouteTrace segments={segments} /></div> : <p>No GPS track in this file.</p>}
+    <h3>Replay window</h3>
+    <div className="replay-inputs">{boundary('Start', start, setStart)}{boundary('End', end, setEnd)}</div></section>
+    <section><h3>Power replay</h3><div className="replay-inputs">
       <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       <label>Power scale (%)<input type="number" min="0" step="any" value={scale} onChange={e => setScale(e.target.value)} /></label>
     </div>
@@ -70,5 +77,5 @@ export function ReplayPreparation({ source, entry, library, settings, onRide }: 
     {preview && <div className="ride-options"><button onClick={() => onRide(preview.blocks)}>Start power replay</button></div>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>
-    <p role="status">{message}</p></div>;
+    <p role="status">{message}</p></section></div>;
 }

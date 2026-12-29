@@ -135,7 +135,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       <section aria-label="Route preview">{!page && <small>Selected route</small>}<h2>{selected.name}</h2>
         {replaySelected && preview?.replaySource ? <>
         {settings === undefined ? <p>Loading preferences…</p> : <ReplayPreparation key={selected.id}
-          source={preview.replaySource} entry={selected} library={library} settings={settings}
+          segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
           onRide={blocks => {
             const route = preview.segments[0];
             const section = route && createRouteSection(route, 0, route.lengthM);
