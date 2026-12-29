@@ -1,6 +1,6 @@
 # Cycling Companion · MVP backlog
 
-Start with **CC-01**. Each row is one proposed ticket. Treat TF references as sections of the technical feasibility plan. Read its requirement IDs in the MVP requirements and the indicated pages of the 13-screen PDF. Use the engineering standards for shared checks. Follow the first unfinished row with satisfied dependencies, skipping unavailable equipment. All tickets are open.
+Start with **CC-01**. Each row is one proposed ticket. Treat TF references as sections of the technical feasibility plan. Read its requirement IDs in the MVP requirements and the indicated pages of the 13-screen PDF. Use the engineering standards for shared checks. Follow the first unfinished row with satisfied dependencies, skipping unavailable equipment. Check GitHub for current issue and PR status.
 
 “After” lists ticket numbers. “Bench” requires local hardware. “Live” requires a separate, explicitly initiated trainer test. Use a manual clock and fake devices everywhere else. Keep output to a summary plus relevant failures. Never wait through a simulated ride.
 
@@ -66,6 +66,29 @@ Start with **CC-01**. Each row is one proposed ticket. Treat TF references as se
 | CC-32 | 23, 31 | **Live.** Validate bounded command handling, mode transitions, release, pause, failure and reconnect against the actual trainer. Record confirmed versus unknown states. Leave unverified controls disabled. | DEV-04, DEV-05, DEV-08, DEV-09, DEV-10, TER-05, TF-01 C |
 | CC-33 | 26, 32 | **Live.** Validate external ERG power matching, lag and sensor loss under load. Verify ERG release at completion, power-only riding and a separately initiated reliability check. Document unsupported configurations. | DEV-03, DEV-06, DEV-09, TF-01 C |
 | CC-34 | 30, 33 | Review the supported configuration for release. Confirm an authorized sample opens in the intended downstream tool, reconcile remaining feasibility findings, and list tested versions and limitations. | REC-05, PLT-01, PLT-03, TF-02 |
+
+## 6. Refine devices and the desktop UI
+
+Use simulated devices for these tickets. The equipment and release dependencies in section 5 still apply to that work. [Desktop UI alignment #66](https://github.com/derekvmcintire/OtraVelo/issues/66) tracks the mock review. Attach or link each approved mock before starting its visual alignment, then verify the result in Chrome at 1280 × 720. CC-36 and CC-39 cover mock pages 12 and 8 as part of their functional work.
+
+| Ticket | After | Deliverable and acceptance check | References |
+|---|---|---|---|
+| CC-35 | 24, 28 | Keep simulated devices connected between rides and across navigation. Pair and assign devices, finish a ride, review it in History, then start a second free ride without pairing again. Cover in-app navigation and explicit disconnect. | DEV-01, DEV-02, DEV-07, [#67](https://github.com/derekvmcintire/OtraVelo/issues/67) |
+| CC-36 | 35 | Make Devices available throughout the app in a persistent control and expandable panel. Preserve the current screen, edits and active ride when opening it. Verify preparation prompts and the layout at 1280 × 720. | DEV-01, DEV-02 · p12, [#68](https://github.com/derekvmcintire/OtraVelo/issues/68) |
+| CC-37 | 35, 36 | Suggest unambiguous device roles, allow overrides, and restore assignments and permitted reconnections after reload. Cover missing devices and explicit disconnect without silently switching power sources. | DEV-02, DEV-07, [#69](https://github.com/derekvmcintire/OtraVelo/issues/69) |
+| CC-38 | 15, 25 | Show the selected course and rider position during the ride alongside elevation. Verify selected start, trimmed sections, loops, reversals, missing GPS and offline rendering. | TER-01, TER-02, TER-09, TER-10 · pp9–10, [#70](https://github.com/derekvmcintire/OtraVelo/issues/70) |
+| CC-39 | 20, 21 | Make custom workouts easier to build and edit. Verify three intervals, live preview, inline validation, failed-save recovery and reopening with watts and percentage targets intact. | WKB-01, WKB-02, WKB-03, WKB-05 · p8, [#71](https://github.com/derekvmcintire/OtraVelo/issues/71) |
+| CC-40 | 18 | Align the Routes library with the approved mock. Verify the route list, selected-route detail, and access to import and ride actions. | UI-01, LIB-01 · p1, [#72](https://github.com/derekvmcintire/OtraVelo/issues/72) |
+| CC-41 | 21 | Align the Workouts library with the approved mock. Verify browsing saved workouts and reaching creation and preparation. | UI-01, LIB-02, LIB-04 · p2, [#73](https://github.com/derekvmcintire/OtraVelo/issues/73) |
+| CC-42 | 28 | Align History with the approved mock. Verify ride rows, status, selection and access to completed and recoverable rides. | REC-02, REC-04 · p3, [#74](https://github.com/derekvmcintire/OtraVelo/issues/74) |
+| CC-43 | 18 | Align the route preview and ride-type chooser with the approved mock. Verify the default course and compatible options for a course without power. | UI-01, IMP-04, IMP-06 · p4, [#75](https://github.com/derekvmcintire/OtraVelo/issues/75) |
+| CC-44 | 19 | Align Replay Preparation with the approved mock. Verify range controls, exact inputs, target preview, estimates and saving. | LIB-02, LIB-03, PWR-05, PWR-06 · p5, [#76](https://github.com/derekvmcintire/OtraVelo/issues/76) |
+| CC-45 | 21 | Align Custom Workout Preparation with the approved mock. Verify course selection, workout preview and start controls. | WKB-04, LIB-04 · p6, [#77](https://github.com/derekvmcintire/OtraVelo/issues/77) |
+| CC-46 | 22 | Align Free Ride Preparation with the approved mock. Verify course selection, distance, gain and difficulty controls. | TER-06, TER-07, TER-08 · p7, [#78](https://github.com/derekvmcintire/OtraVelo/issues/78) |
+| CC-47 | 25, 26 | Align the Workout dashboard with the approved mock. Verify target and actual values, interval progress, workout completion and shared ride controls. | UI-02, UI-03, UI-06, UI-07, UI-08 · p9, [#79](https://github.com/derekvmcintire/OtraVelo/issues/79) |
+| CC-48 | 26, 38 | Align the Terrain dashboard with the approved mock. Verify route placement, terrain metrics, elevation zoom and shared ride controls. | UI-04, UI-05, UI-06, TER-01 · p10, [#80](https://github.com/derekvmcintire/OtraVelo/issues/80) |
+| CC-49 | 28 | Align Ride Summary with the approved mock. Verify metrics, save state, retry and FIT export. | REC-03, REC-04, REC-05 · p11, [#81](https://github.com/derekvmcintire/OtraVelo/issues/81) |
+| CC-50 | 17, 29 | Align Rider Settings with the approved mock. Verify profile, bike, units and accessible backup controls. | SET-01 through SET-06, DAT-03, DAT-04 · p13, [#82](https://github.com/derekvmcintire/OtraVelo/issues/82) |
 
 **Scope limits.** LIB-05, PWR-10 and WKB-06 keep individual workout/route sharing, dedicated warm-up insertion and nested repeat editing out of the MVP. The sample data in the PDF is illustrative. Use independently checked fixtures for numerical assertions.
 
