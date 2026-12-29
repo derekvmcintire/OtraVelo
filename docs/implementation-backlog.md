@@ -73,7 +73,9 @@ Use simulated devices for these tickets. [Desktop UI alignment #66](https://gith
 
 **When browser checks are unavailable.** A missing browser, denied local server or unavailable screenshots do not block implementation, draft PRs or the next ticket. Reuse a confirmed environment limitation across the run. Run focused and affected integration tests, typecheck, lint and build. Link the mock page in the draft and list deferred checks with steps and expected results. Capture the base and branch at review time when possible. Leave unverified criteria unchecked. A reproduced product failure still needs a fix. Keep unrelated tickets moving.
 
-**Scheduling.** CC-36 and CC-39–50 can proceed independently once their listed prerequisites land. Keep changes scoped to each screen, especially shared library and dashboard files. Review CC-47 and CC-48 together for consistency. CC-37 requires CC-36 on main. Bench, Live and release verification remain separate.
+**Scheduling.** Keep changes scoped to each screen, especially shared library and dashboard files. Review changes to CC-47 and CC-48 together for consistency. CC-37 requires CC-36 on main. Bench, Live and release verification remain separate.
+
+**Checkpoint (2026-12-29).** CC-36 and CC-39–50 landed in PRs #89–#101. The maintainer reported successful post-merge simulated-device testing and accepted the batch. Exact browser captures and individual manual checks were not separately reported. CC-35 and CC-38 were already completed. CC-37 ([#69](https://github.com/derekvmcintire/OtraVelo/issues/69)) is the remaining section 6 ticket and is ready to implement with simulation. Section 5 and [#36](https://github.com/derekvmcintire/OtraVelo/issues/36) still require physical equipment verification. Check GitHub for current status.
 
 | Ticket | After | Deliverable and acceptance check | References |
 |---|---|---|---|
