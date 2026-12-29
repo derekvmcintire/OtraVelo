@@ -49,3 +49,9 @@ body:has(.route-library) { margin: 0; background: #f7f8f4; }
 }
 .ride-history li span:first-child { font-weight: 650; }
 .ride-history li .ride-options { margin-left: auto; }
+
+.route-library .offline-status { margin-left: auto; color: #e1eee4; font-size: .8rem; }
+@media (max-width: 820px) {
+  .route-library header { flex-wrap: wrap; gap: .25rem 1rem; padding-block: .5rem; }
+  .route-library nav { flex-wrap: wrap; gap: .35rem 1rem; }
+}

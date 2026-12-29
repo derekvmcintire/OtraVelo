@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { prepareOfflineApp } from '../adapters/offline-app';
 import { decodeCourse } from '../adapters/decode-course';
 import { encodeFitActivity } from '../adapters/fit/encode-fit-activity';
 import { openIndexedLibrary } from '../adapters/persistence/indexed-library';
@@ -37,6 +38,7 @@ export async function startLibrary(container: HTMLElement): Promise<void> {
       { sessionId, journal: journal.forRecording(sessionId) });
   }
 
+  const offlineReady = import.meta.env.PROD ? prepareOfflineApp() : undefined;
   root.render(<RouteLibraryPage library={createRouteLibrary(db.value, decodeCourse)} devices={devices}
-    launchRide={launchRide} history={history} />);
+    launchRide={launchRide} history={history} offlineReady={offlineReady} />);
 }
