@@ -48,3 +48,28 @@
 .dashboard-shortcuts { color: #52665b; font-size: .85rem; }
 .dashboard-controls .dashboard-end { margin-left: auto; }
 .dashboard-controls button:disabled { opacity: .55; }
+
+.ride-dashboard:has(.terrain-panels) .dashboard-metrics div,
+.terrain-panels .dashboard-panel { background: #1e2932; color: #eff5fa; border: none; }
+.terrain-panels .course-trace, .terrain-panels .dashboard-panel svg { background: #172129; }
+.terrain-panels canvas { filter: brightness(2.2); }
+.terrain-panels .dashboard-trace { stroke: #68cba0; }
+.terrain-panels .dashboard-cursor { stroke: #ffbd65; }
+.ride-dashboard:has(.terrain-panels) .dashboard-metrics dt, .terrain-panels .dashboard-axis { color: #c6d4df; }
+.ride-dashboard:has(.terrain-panels) .dashboard-metrics div:nth-child(2) dd { color: #68cba0; font-size: 1.8rem; }
+@media(min-width: 960px) {
+  .route-library .ride-dashboard:has(.terrain-panels) { display: grid; grid-template-columns: minmax(0,2.2fr) minmax(320px,1fr); grid-template-rows: auto 1fr auto auto; gap: .5rem; }
+  .ride-dashboard:has(.terrain-panels) > .dashboard-heading:first-child { grid-area: 1 / 1; }
+  .ride-dashboard:has(.terrain-panels) > .dashboard-heading:first-child > div { display: flex; align-items: center; gap: 1rem; }
+  .ride-dashboard:has(.terrain-panels) h1 { font-size: 1.3rem; }
+  .ride-dashboard:has(.terrain-panels) > .dashboard-heading:nth-child(3) { grid-area: 1 / 2; font-size: .85rem; }
+  .ride-dashboard:has(.terrain-panels) .dashboard-metrics { grid-area: 2 / 2; grid-template-columns: 1fr 1fr; margin: 0; align-content: start; }
+  .terrain-panels { grid-area: 2 / 1 / 4 / 2; grid-template-columns: 1fr; gap: .5rem; }
+  .terrain-panels .dashboard-panel { margin: 0; padding: .45rem .85rem; }
+  .terrain-panels .dashboard-panel:last-child { grid-row: 1; }
+  .terrain-panels .dashboard-panel h2 { font-size: 1rem; margin: 0; }
+  .terrain-panels .dashboard-panel svg { height: 9vh; }
+  .terrain-panels select { padding: .2rem; }
+  .terrain-panels + p { grid-area: 3 / 2; margin: 0; padding: 1rem; background: #1e2932; color: white; border-radius: .6rem; }
+  .ride-dashboard:has(.terrain-panels) .dashboard-controls { grid-column: 1 / -1; margin: 0; }
+}
