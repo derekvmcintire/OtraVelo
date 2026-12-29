@@ -36,7 +36,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
     id: library.builtin.id, preview: library.defaultPreview,
   });
-  const [tab, id, page] = hash.split('/');
+  const [tab, id, page, courseKey] = hash.split('/');
   const devicesOpen = tab === '#devices';
   const workoutsOpen = tab === '#workouts';
   const historyOpen = tab === '#history';
@@ -112,7 +112,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       Select a connected simulated power source in <a href="#devices">Devices</a> to start.
     </p>}
     {devicesOpen ? <DevicesPage session={devices} embedded />
-      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
+      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} workoutPage={page} courseKey={courseKey} onRide={startRide} />
       : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
       : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
