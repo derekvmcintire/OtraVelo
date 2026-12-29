@@ -35,6 +35,6 @@ For example, `domain/workout/` resolves 88% of a 250 W FTP to 220 W. Preview and
 - Test changed behavior at the lowest useful layer. Cover the normal case and a relevant boundary or failure. For a bug, first reproduce it with a failing test.
 - Mirror the owning module under `tests/unit/` or `tests/integration/` using `*.test.ts`. Use `tests/browser/*.spec.ts` for user journeys. Use synthetic fixtures.
 - For ride simulations, use a manual clock and fake devices. Exercise the shortest scenario that proves the rule. Never sleep through a ride. Keep hardware tests opt-in and outside CI.
-- Run affected tests and configured type, lint and build checks before handoff. Check changed screens at 1280 × 720. Report failures and skipped checks.
+- Run affected tests and configured type, lint and build checks before handoff. Check changed screens at 1280 × 720 when the browser environment is available. If infrastructure prevents browser verification, record the limitation and the specific checks deferred to review. Report failures and skipped checks.
 
 Record an ADR in `docs/decisions/` for changes to layer boundaries, persistent formats, trainer safety policy or project-wide conventions. Include the decision, reason and consequences. Routine changes need no separate design document.
