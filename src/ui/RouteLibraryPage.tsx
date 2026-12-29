@@ -1,3 +1,4 @@
+import './route-browser.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { PairingSession } from '../application/devices/pairing-session';
@@ -117,18 +118,19 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
     </p>}
     {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
       : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
-      : <main><h1>Route library</h1><div className="library-layout">
+      : <main className={page ? undefined : 'route-browser'}><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
         <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
           <small>{entry.kind === 'builtin' ? 'Built-in course' : entry.kind === 'source' ? 'Imported file' : 'Saved route'}</small>
         </a></li>)}</ul>
+        <a className="build-link" href="?view=builder">Build workout</a>
         <label className="import-file">{busy ? 'Importing…' : 'Import FIT or GPX'}
           <input type="file" accept=".fit,.gpx" disabled={busy} onChange={event => {
             const file = event.target.files?.[0]; event.target.value = ''; if (file) void importFile(file);
           }} /></label>
         {message && <p role="alert">{message}</p>}
       </aside>
-      <section aria-label="Route preview"><h2>{selected.name}</h2>
+      <section aria-label="Route preview">{!page && <small>Selected route</small>}<h2>{selected.name}</h2>
         {replaySelected && preview?.replaySource ? <>
         {settings === undefined ? <p>Loading preferences…</p> : <ReplayPreparation key={selected.id}
           source={preview.replaySource} entry={selected} library={library} settings={settings}

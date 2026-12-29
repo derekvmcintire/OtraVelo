@@ -1,0 +1,18 @@
+body:has(.route-browser):not(:has(.ride-dashboard)) { background: #131b21; }
+.route-library main.route-browser { margin: 1.2rem auto; color: #eff5fa; }
+.route-library .route-browser h1 { font-size: 1.6rem; margin-bottom: 1rem; }
+.route-browser .library-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
+.route-browser .library-layout :is(aside, section) { background: #1e2932; border: none; padding: 1.15rem; }
+.route-browser .library-layout li a { margin-bottom: .55rem; padding: 1.15rem; border: 1px solid transparent; background: #222f39; color: #edf5fa; }
+.route-browser .library-layout li a[aria-current], .route-browser .library-layout li a:hover { border-color: #6cd3a4; background: #273845; }
+.route-browser .library-layout small, .route-browser .course-stats { color: #c0d0db; }
+.route-browser .course-stats strong { color: white; font-size: 1.3rem; }
+.route-browser .library-layout .primary { display: block; text-align: center; color: #10251d; background: #68cba0; font-weight: 700; }
+@media(max-width: 800px) { .route-browser .library-layout { grid-template-columns: 1fr; } }
+.route-browser .library-layout ul { max-height: 45vh; overflow-y: auto; }
+.route-browser .library-layout li a::after { content: '›'; float: right; margin-top: -2rem; color: #72dcb2; }
+.route-browser .library-layout .import-file { cursor: pointer; background: #68cba0; color: #10251d; font-weight: 650; }
+.route-browser .build-link { float: right; padding: .5rem; color: #9ce9cb; }
+.route-browser .course-trace { background: #1e2932; }
+.route-browser .course-trace canvas { filter: brightness(2.2); }
+.route-browser .library-layout section > small { text-transform: uppercase; letter-spacing: .08em; }
