@@ -8,6 +8,7 @@ import type { RideSessionController } from './ride-session';
 const checkpointIntervalMs = 5_000;
 
 export interface JournaledRide<Sample> {
+  capture(phase: RideSession['phase']): Promise<LibraryResult<RideCheckpoint | null>>;
   dispatch(event: RideSessionEvent): Promise<LibraryResult<RideCheckpoint | null>>;
   recordSample(sample: Sample): Promise<LibraryResult<RideCheckpoint | null>>;
 }
@@ -45,12 +46,15 @@ export function journalRide<Sample extends Omit<RideSample, 'plannedTargetW'>>(
     return pending;
   }
 
+  function capture(next: RideSession['phase']): Promise<LibraryResult<RideCheckpoint | null>> {
+    const changed = next !== phase;
+    phase = next;
+    return checkpoint(changed || phase === 'finalizing');
+  }
+
   return {
-    dispatch(event) {
-      const previous = phase;
-      phase = ride.dispatch(event).phase;
-      return checkpoint(phase !== previous || phase === 'finalizing');
-    },
+    capture,
+    dispatch: event => capture(ride.dispatch(event).phase),
     recordSample(sample) {
       ride.recordSample(sample);
       return checkpoint(false);

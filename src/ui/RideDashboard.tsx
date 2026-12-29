@@ -71,20 +71,18 @@ function TerrainChart({ section, snapshot, imperial, zoom, setZoom }: {
   </section>;
 }
 
-export function RideDashboard({ plan, ride, onClose }: {
-  plan: DashboardPlan; ride: RideDashboards; onClose: () => void;
+export function RideDashboard({ plan, ride, onEnd }: {
+  plan: DashboardPlan; ride: RideDashboards; onEnd: () => void;
 }): ReactElement {
   const [snapshot, setSnapshot] = useState(ride.snapshot);
   const [view, setView] = useState(plan.blocks ? 'workout' : 'terrain');
   const [zoom, setZoom] = useState(1);
-  const { session, readings, targetW, speedMps, distanceM, gradeRatio, elevationM, confirmedMode, selectedMode, availableModes, adjustment, blocks } = snapshot;
-  const ended = session.phase === 'finalizing';
+  const { session, readings, targetW, speedMps, distanceM, gradeRatio, elevationM, confirmedMode, selectedMode, availableModes, adjustment, blocks, checkpointFailed } = snapshot;
   const paused = session.phase === 'paused';
   const imperial = plan.profile?.units === 'imperial';
   const distanceUnit = imperial ? 'mi' : 'km';
 
   useEffect(() => {
-    if (ended) return;
     let previousWorkout = ride.snapshot().session.workout?.status;
     const timer = setInterval(() => {
       const next = ride.tick();
@@ -93,10 +91,9 @@ export function RideDashboard({ plan, ride, onClose }: {
       setSnapshot(next);
     }, 500);
     return () => clearInterval(timer);
-  }, [ended, ride]);
+  }, [ride]);
 
   useEffect(() => {
-    if (ended) return;
     function shortcut(event: KeyboardEvent): void {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target;
@@ -114,18 +111,18 @@ export function RideDashboard({ plan, ride, onClose }: {
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [ended, ride]);
+  }, [ride]);
 
   return <main className="ride-dashboard">
     <div className="dashboard-heading"><div><h1>{plan.name}</h1>
-      <p role="status">{ended ? 'Ride ended' : paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
+      <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
-      {ended && <button onClick={onClose}>Back to preparation</button>}
+      {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
     <dl className="dashboard-metrics">
       <div><dt>Ride time</dt><dd>{elapsed(session.activeElapsedMs)}</dd></div>
       <div><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
-      {session.workout?.status === 'active' && !ended && !paused && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
+      {session.workout?.status === 'active' && !paused && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
       <div><dt>Distance</dt><dd>{reading(distanceM / (imperial ? 1_609.344 : 1_000), distanceUnit, 3)}</dd></div>
       <div><dt>Virtual speed</dt><dd>{reading(speedMps === null ? null : speedMps * (imperial ? 2.23694 : 3.6), imperial ? 'mph' : 'km/h', 1)}</dd></div>
       <div><dt>Cadence</dt><dd>{reading(readings.cadenceRpm, 'rpm')}</dd></div>
@@ -139,7 +136,7 @@ export function RideDashboard({ plan, ride, onClose }: {
       : <><TerrainChart section={plan.section} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
         <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
           {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
-    {!ended && <section className="dashboard-controls" aria-label="Ride controls">
+    <section className="dashboard-controls" aria-label="Ride controls">
       <button aria-keyshortcuts="Space" onClick={() => setSnapshot(ride.togglePause())}>{paused ? 'Resume' : 'Pause'}</button>
       <label>Control mode <select value={selectedMode} onChange={event => {
         const mode = availableModes.find(value => value === event.target.value);
@@ -155,7 +152,7 @@ export function RideDashboard({ plan, ride, onClose }: {
           disabled={adjustment.kind !== 'intensity' && adjustment.valuePct === 100} onClick={() => setSnapshot(ride.adjust(1))}>+</button>
       </div>}
       <span className="dashboard-shortcuts">Space pause/resume{adjustment && ' · +/− adjust'}</span>
-      <button className="dashboard-end" onClick={() => setSnapshot(ride.end())}>End ride</button>
-    </section>}
+      <button className="dashboard-end" onClick={onEnd}>End ride</button>
+    </section>
   </main>;
 }

@@ -5,9 +5,12 @@ import type { RouteSection } from '../../domain/route/route';
 import type { RideSession } from '../../domain/session/ride-session';
 import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
+import type { LibraryResult } from '../ports/library-result';
+import type { RideCheckpoint, RideJournal } from '../ports/ride-journal';
 import type { RideClock } from '../ports/clock';
 import type { RideSample } from '../ports/recorded-activity';
 import type { TrainerTarget } from '../ports/trainer-control';
+import { journalRide } from './journaled-ride';
 import { createRideSessionController, plannedTargetAt } from './ride-session';
 import type { TrainerCoordinator } from './trainer-coordinator';
 
@@ -37,6 +40,7 @@ export interface DashboardSnapshot {
   readonly availableModes: readonly ControlMode[];
   readonly selectedMode: ControlMode;
   readonly adjustment: Adjustment | null;
+  readonly checkpointFailed: boolean;
   readonly confirmedMode: ControlMode | null;
 }
 
@@ -56,10 +60,14 @@ function sameTarget(target: TrainerTarget, confirmed: TrainerTarget | null): boo
 
 export function createRideDashboards(
   plan: DashboardPlan, clock: RideClock, read: () => Readings, trainer?: TrainerCoordinator,
+  recording?: { sessionId: string; journal: RideJournal },
 ): RideDashboards {
   const profile = plan.profile ?? defaultProfile;
   const durationMs = plan.blocks?.reduce((total, block) => total + block.durationMs, 0) ?? null;
   const ride = createRideSessionController(clock, durationMs, trainer, profile);
+  const journal = recording && journalRide(recording.sessionId, clock, ride, recording.journal);
+  let finalSave: Promise<LibraryResult<RideCheckpoint | null>> | undefined;
+  let checkpointFailed = false;
   const cursor = plan.section && createRouteCursor(plan.section);
   let session = ride.dispatch({ type: 'start' });
   let readings = read();
@@ -92,7 +100,7 @@ export function createRideDashboards(
     const position = cursor?.current();
     return {
       session, readings, speedMps, distanceM, blocks, selectedMode,
-      availableModes: availableModes(), adjustment: adjustment(),
+      availableModes: availableModes(), adjustment: adjustment(), checkpointFailed,
       targetW: session.phase === 'active' ? plannedTargetAt(blocks ?? [], session) : null,
       sectionDistanceM: cursor?.sectionDistanceM() ?? null,
       gradeRatio: position?.gradeRatio ?? null,
@@ -104,6 +112,13 @@ export function createRideDashboards(
   function record(): void {
     ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(blocks ?? [], session),
       routePosition: cursor?.current() });
+  }
+
+  function capture(): Promise<LibraryResult<RideCheckpoint | null>> | undefined {
+    return journal?.capture(session.phase).then(result => {
+      checkpointFailed = !result.ok;
+      return result;
+    });
   }
 
   function updateTrainer(): void {
@@ -141,6 +156,7 @@ export function createRideDashboards(
   }
 
   record();
+  void capture();
   updateTrainer();
   return {
     snapshot,
@@ -148,6 +164,7 @@ export function createRideDashboards(
       if (session.phase === 'active') {
         advanceMotion();
         record();
+        void capture();
         updateTrainer();
       }
       return snapshot();
@@ -163,14 +180,17 @@ export function createRideDashboards(
         record();
         updateTrainer();
       }
+      if (session.phase !== 'finalizing') void capture();
       return snapshot();
     },
     end() {
+      if (session.phase === 'finalizing') return snapshot();
       if (session.phase === 'active') {
         advanceMotion();
         record();
       }
       session = ride.dispatch({ type: 'end' });
+      finalSave = capture();
       return snapshot();
     },
     selectMode(mode) {
@@ -195,8 +215,13 @@ export function createRideDashboards(
         case 'resistance': resistancePct = Math.min(100, nextPct); break;
       }
       record();
+      void capture();
       updateTrainer();
       return snapshot();
+    },
+    saveRecording(retry = false) {
+      if (session.phase === 'finalizing' && retry) finalSave = capture();
+      return finalSave ?? Promise.resolve({ ok: false, error: { code: 'invalid-entry' } });
     },
     getRecordedActivity: ride.getRecordedActivity,
   };
@@ -209,5 +234,6 @@ export interface RideDashboards {
   togglePause(): DashboardSnapshot;
   selectMode(mode: ControlMode): DashboardSnapshot;
   adjust(direction: -1 | 1): DashboardSnapshot;
+  saveRecording(retry?: boolean): Promise<LibraryResult<RideCheckpoint | null>>;
   getRecordedActivity: ReturnType<typeof createRideSessionController>['getRecordedActivity'];
 }

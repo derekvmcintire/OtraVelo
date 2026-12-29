@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { PairingSession } from '../application/devices/pairing-session';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
+import type { RideHistory } from '../application/ride/ride-history';
 import { createRouteSection } from '../domain/route/route';
 import { DevicesPage } from './DevicesPage';
 import { RideDashboard } from './RideDashboard';
+import { RideHistoryPage, SavedRideSummary } from './RideHistoryPage';
+import { FinishedRideSummary } from './RideSummary';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
@@ -18,14 +21,14 @@ function routeLink(id: string, page = ''): string {
   return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
 }
 
-export function RouteLibraryPage({ library, devices, launchRide }: {
-  library: RouteLibrary; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
+export function RouteLibraryPage({ library, devices, launchRide, history }: {
+  library: RouteLibrary; history: RideHistory; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
 }): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
   const [settings, setSettings] = useState<RiderSettings | null | undefined>(undefined);
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
-  const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards } | null>(null);
+  const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards; ended: boolean } | null>(null);
   const [needsPower, setNeedsPower] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
@@ -34,6 +37,7 @@ export function RouteLibraryPage({ library, devices, launchRide }: {
   const [tab, id, page] = hash.split('/');
   const devicesOpen = tab === '#devices';
   const workoutsOpen = tab === '#workouts';
+  const historyOpen = tab === '#history';
   const selected = entries.find(row => encodeURIComponent(row.id) === id) ?? library.builtin;
   const preview = loaded.id === selected.id ? loaded.preview : null;
 
@@ -74,7 +78,7 @@ export function RouteLibraryPage({ library, devices, launchRide }: {
   function startRide(plan: DashboardPlan): void {
     const session = launchRide(plan);
     setNeedsPower(!session);
-    if (session) setRide({ session, plan });
+    if (session) setRide({ session, plan, ended: false });
   }
 
   const totalM = preview?.segments.reduce((sum, segment) => sum + segment.lengthM, 0) ?? 0;
@@ -83,16 +87,22 @@ export function RouteLibraryPage({ library, devices, launchRide }: {
   const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
     <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="./">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
-      <a href="#routes" aria-current={workoutsOpen || devicesOpen ? undefined : 'page'}>Routes</a>
-      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
+      <a href="#routes" aria-current={workoutsOpen || devicesOpen || historyOpen ? undefined : 'page'}>Routes</a>
+      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a>
+      <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
     </nav>}</header>
-    {ride ? <RideDashboard ride={ride.session} plan={ride.plan} onClose={() => setRide(null)} /> : null}
+    {ride && (ride.ended ? <FinishedRideSummary ride={ride.session} name={ride.plan.name} history={history} onClose={() => setRide(null)} />
+      : <RideDashboard ride={ride.session} plan={ride.plan} onEnd={() => {
+        ride.session.end();
+        setRide({ ...ride, ended: true });
+      }} />)}
     <div hidden={ride !== null}>
-    {needsPower && !devicesOpen && <p className="ride-start-message" role="alert">
+    {needsPower && !devicesOpen && !historyOpen && <p className="ride-start-message" role="alert">
       Select a connected simulated power source in <a href="#devices">Devices</a> to start.
     </p>}
     {devicesOpen ? <DevicesPage session={devices} embedded />
       : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
+      : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
       : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
         <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
