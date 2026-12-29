@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { Route } from '../domain/route/route';
 
-export function RouteTrace({ segments }: { segments: readonly Route[] }): ReactElement {
+export function RouteTrace({ segments }: { segments: readonly Pick<Route, 'points'>[] }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');

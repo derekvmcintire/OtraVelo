@@ -68,7 +68,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     setItems(previous => [...previous.filter(item => item.id !== result.value.id), result.value]);
     setMessage('Workout saved.');
   }
-  return <main className="interval-builder"><a href="./">← OtraVelo</a><h1>Interval builder</h1>
+  return <main className="interval-builder"><a href="./#workouts">← Workouts</a><h1>Interval builder</h1>
     <fieldset disabled={busy}><div className="workout-fields">
       <label>Open workout<select value={current?.id ?? ''} onChange={e => void open(e.target.value)}>
         <option value="">New workout</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

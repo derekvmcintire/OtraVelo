@@ -2,7 +2,7 @@ import type { SavedSettings } from '../ports/library';
 import type { ReplaySelection, ReplayBlock } from '../../domain/workout/replay-blocks';
 import { getDefaultCourse } from '../../domain/route/default-course';
 import { indexRoute } from '../../domain/route/route';
-import type { LibraryRepository, LibraryResult } from '../ports/library';
+import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../ports/library';
 import type { CoursePreview, DecodeCourse } from '../ports/route-import';
 
 export interface RouteEntry {
@@ -15,10 +15,14 @@ export interface RouteEntry {
 export type RouteLibraryResult<T> = LibraryResult<T> | { readonly ok: false;
   readonly error: { readonly code: 'unsupported-format' | 'unusable-course' } };
 
+type SavedWorkout = Extract<LibraryContent, { kind: 'workout' }>;
+
 export interface RouteLibrary {
   readonly builtin: RouteEntry;
   readonly defaultPreview: CoursePreview;
   list(): Promise<LibraryResult<readonly RouteEntry[]>>;
+  listWorkouts(): Promise<LibraryResult<readonly LibraryItem[]>>;
+  workout(item: LibraryItem): Promise<LibraryResult<SavedWorkout>>;
   preview(entry: RouteEntry): Promise<RouteLibraryResult<CoursePreview>>;
   settings(): Promise<LibraryResult<SavedSettings | null>>;
   saveReplay(entry: RouteEntry, name: string, selection: ReplaySelection, blocks: readonly ReplayBlock[]): Promise<LibraryResult<unknown>>;
@@ -43,6 +47,16 @@ export function createRouteLibrary(repo: LibraryRepository, decode: DecodeCourse
       const items = await repo.list();
       return items.ok ? { ok: true, value: [builtin, ...items.value.flatMap(item =>
         item.kind === 'workout' ? [] : [{ id: item.id, name: item.name, kind: item.kind, version: item.version }])] } : items;
+    },
+    async listWorkouts() {
+      const items = await repo.list();
+      return items.ok ? { ok: true, value: items.value.filter(item => item.kind === 'workout') } : items;
+    },
+    async workout(item) {
+      const row = await repo.read(item.id, item.version);
+      if (!row.ok) return row;
+      return row.value.kind === 'workout' ? { ok: true, value: row.value }
+        : { ok: false, error: { code: 'invalid-entry' } };
     },
     async preview(entry) {
       if (entry.kind === 'builtin') return { ok: true, value: defaultPreview };

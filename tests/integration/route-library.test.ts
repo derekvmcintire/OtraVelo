@@ -44,7 +44,14 @@ it('offers both ride types for timed FIT power and rejects corrupt or unsupporte
   const items = await db.value.list();
   const saved = items.ok && items.value.find(item => item.kind === 'workout');
   if (!saved) throw new Error('Missing saved workout');
-  expect(await db.value.read(saved.id)).toMatchObject({ value: { selection, blocks, sourceId: imported.value.id } });
+  const custom = await db.value.save('custom', 'Tempo', 0, {
+    kind: 'workout', type: 'custom', intervals: [{ durationMs: 5_000, target: 120, unit: 'watts' }],
+  });
+  if (!custom.ok) throw new Error(custom.error.code);
+  expect(await library.listWorkouts()).toMatchObject({ value: expect.arrayContaining([saved, custom.value]) });
+  expect(await library.workout(saved)).toMatchObject({ value: { selection, blocks, sourceId: imported.value.id } });
+  expect(await library.workout(custom.value)).toMatchObject({ value: { type: 'custom', intervals: [{ durationMs: 5_000 }] } });
+  expect(await library.workout({ ...custom.value, version: 99 })).toMatchObject({ ok: false });
   const original = await db.value.read(imported.value.id);
   if (!original.ok || original.value.kind !== 'source') throw new Error('Missing original');
   expect(new Uint8Array(await original.value.bytes.arrayBuffer())).toEqual(bytes);

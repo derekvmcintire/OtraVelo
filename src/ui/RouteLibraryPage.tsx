@@ -4,6 +4,7 @@ import type { RouteEntry, RouteLibrary } from '../application/library/route-libr
 import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { ReplayPreparation } from './ReplayPreparation';
+import { WorkoutsPage } from './WorkoutsPage';
 import { RouteTrace } from './RouteTrace';
 import './route-library.css';
 
@@ -20,7 +21,8 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
     id: library.builtin.id, preview: library.defaultPreview,
   });
-  const [, id, page] = hash.split('/');
+  const [tab, id, page] = hash.split('/');
+  const workoutsOpen = tab === '#workouts';
   const selected = entries.find(row => encodeURIComponent(row.id) === id) ?? library.builtin;
   const preview = loaded.id === selected.id ? loaded.preview : null;
 
@@ -64,9 +66,11 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
     : page === 'replay' && preview?.options.replay ? 'Power replay' : null;
   return <div className="route-library">
     <header><a className="brand" href="./">OtraVelo</a><nav aria-label="Library navigation">
-      <a href="#routes" aria-current="page">Routes</a><a href="?view=pairing">Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
+      <a href="#routes" aria-current={workoutsOpen ? undefined : 'page'}>Routes</a>
+      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a><a href="?view=pairing">Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
     </nav></header>
-    <main><h1>Route library</h1><div className="library-layout">
+    {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} />
+      : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
         <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
           <small>{entry.kind === 'builtin' ? 'Built-in course' : entry.kind === 'source' ? 'Imported file' : 'Saved route'}</small>
@@ -94,6 +98,6 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
           : <a className="primary" href={routeLink(selected.id, 'choose')}>Choose ride type</a>}
         </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
       </section>
-    </div></main>
+    </div></main>}
   </div>;
 }
