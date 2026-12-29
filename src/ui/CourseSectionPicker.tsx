@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { createRouteSection, routeSectionPoints } from '../domain/route/route';
+import { createRouteSection, routeSectionPoints, sectionElevationGain } from '../domain/route/route';
 import type { Route, RouteSection } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
 
@@ -10,17 +10,19 @@ function SectionBounds({ route, onRide }: { route: Route; onRide?: (section: Rou
   const section = createRouteSection(route, start === '' ? NaN : Number(start), end === '' ? NaN : Number(end));
   const trace = section.ok ? [{ points: routeSectionPoints(section.value) }] : [route];
 
+  const gainM = section.ok ? sectionElevationGain(section.value) : null;
   return <>
+    <div className="course-trace"><RouteTrace segments={trace} /></div>
     <div className="course-fields">
       <label>Start distance (m)<input type="number" min="0" max={route.lengthM} step="any"
         value={start} onChange={event => setStart(event.target.value)} /></label>
       <label>End distance (m)<input type="number" min="0" max={route.lengthM} step="any"
         value={end} onChange={event => setEnd(event.target.value)} /></label>
     </div>
-    {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span></div>
+    {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span>
+      <span>Elevation gain <strong>{gainM === null ? 'Unavailable' : Math.round(gainM) + ' m'}</strong></span></div>
       : <p role="alert">Select an end after the start within the course segment.</p>}
     {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>Start custom workout</button></div>}
-    <div className="course-trace"><RouteTrace segments={trace} /></div>
   </>;
 }
 

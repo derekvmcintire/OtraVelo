@@ -13,6 +13,8 @@ import { resolveIntervals } from '../domain/workout/custom-intervals';
 import type { ReplayBlock } from '../domain/workout/replay-blocks';
 import { WorkoutPowerProfile } from './WorkoutPowerProfile';
 import { workoutLink } from './workout-navigation';
+import { previewReplayMetrics } from '../application/workout/replay-preview';
+import './custom-setup.css';
 import { CourseSectionPicker } from './CourseSectionPicker';
 
 function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
@@ -114,13 +116,24 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
   }
   const blocks = scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
     settings?.preferences.custom.scalePct ?? 100);
-  return <>
-    <h3>Prepare custom workout</h3>
-    {settings === undefined ? <p role="status">Loading rider settings…</p> : <WorkoutTargets blocks={blocks} />}
-    <CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
+  const estimates = previewReplayMetrics(blocks, settings?.profile.ftpW ?? null);
+  return <div className="custom-setup">
+    <section><h2>Selected course</h2><CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
-        mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} />
-  </>;
+        mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} /></section>
+    <section><h2>Workout setup</h2>
+      {settings === undefined ? <p role="status">Loading rider settings…</p> : <>
+        <WorkoutTargets blocks={blocks} />
+        <div className="course-stats">
+          <span>Power scale<strong>{settings?.preferences.custom.scalePct ?? 100}%</strong></span>
+          <span>FTP<strong>{settings?.profile.ftpW ?? '—'} W</strong></span>
+          <span>Average power<strong>{estimates.averagePowerW?.toFixed(0) ?? '—'} W</strong></span>
+          <span>Estimated NP<strong>{estimates.normalizedPowerW?.toFixed(0) ?? '—'} W</strong></span>
+          <span>Estimated TSS<strong>{estimates.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
+        </div>
+      </>}
+    </section>
+  </div>;
 }
 
 export function WorkoutsPage({ library, entries, settings, workoutId, workoutPage, courseKey, onRide }: {
