@@ -261,7 +261,6 @@ try {
     await page.click('nav a', 'Bluetooth diagnostics');
     await page.waitFor('Array.from(document.querySelectorAll("h2")).some(node => node.textContent === "Bluetooth diagnostics")');
   });
-  globalThis.console.log('Offline course position passed for Juniper Loop and the reloaded FIT course.');
   globalThis.console.log('Chrome 1280 × 720: two clean installs, offline cold launch, simulated ride, saved History, FIT download and offline reimport passed.');
 } finally {
   await stopServer();
