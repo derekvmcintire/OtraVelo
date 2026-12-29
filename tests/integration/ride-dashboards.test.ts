@@ -73,3 +73,65 @@ it('opens a free ride without a workout and records route positions from the sel
   expect(samples?.[0].routePosition?.longitudeDeg).toBeCloseTo(0.002 * 20 / section.route.lengthM);
   expect(samples?.[1].routePosition?.cumulativeDistanceM).toBeGreaterThan(0);
 });
+
+it('shares adjustments across modes and releases control during a manual pause', () => {
+  const clock = createManualClock();
+  const trainer = createTrainerCoordinator({
+    sendCommand(commandId) {
+      trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
+    },
+  }, clock, { powerW: [0, 500], gradeRatio: [-0.1, 0.1], resistancePct: [0, 100] }, 500, 'controlled-ride');
+  const slope = indexRoute([
+    { latitudeDeg: 0, longitudeDeg: 0, elevationM: 10 },
+    { latitudeDeg: 0, longitudeDeg: 0.002, elevationM: 20 },
+  ]);
+  if (!slope.ok) throw new Error(slope.error.code);
+  const climb = createRouteSection(slope.value, 20, 120);
+  if (!climb.ok) throw new Error(climb.error.code);
+  const ride = createRideDashboards({
+    name: 'Controlled workout', section: climb.value, blocks: [{ durationMs: 2_000, targetW: 200 }],
+    mode: 'erg', difficultyPct: 50,
+  }, clock, () => ({ selectedPowerW: 185, cadenceRpm: 0, heartRateBpm: null }), trainer);
+
+  const warmup = ride.adjust(1);
+  expect(warmup).toMatchObject({ targetW: 210, blocks: [{ durationMs: 2_000, targetW: 210 }],
+    adjustment: { kind: 'intensity', valuePct: 105 }, readings: { selectedPowerW: 185 } });
+  expect(trainer.state().acknowledged).toEqual({ mode: 'erg', powerW: 210 });
+
+  const terrain = ride.selectMode('terrain');
+  expect(terrain.adjustment).toEqual({ kind: 'difficulty', valuePct: 50 });
+  const easier = ride.adjust(-1);
+  expect(easier).toMatchObject({ gradeRatio: terrain.gradeRatio, adjustment: { kind: 'difficulty', valuePct: 45 } });
+  expect(trainer.state().acknowledged).toEqual({ mode: 'terrain', gradeRatio: terrain.gradeRatio! * 0.45 });
+
+  ride.selectMode('manual');
+  expect(ride.adjust(-1).adjustment?.valuePct).toBe(0);
+  ride.adjust(1);
+  expect(trainer.state().acknowledged).toEqual({ mode: 'manual', resistancePct: 5 });
+  expect(ride.selectMode('terrain').adjustment?.valuePct).toBe(45);
+  expect(ride.selectMode('erg').targetW).toBe(210);
+
+  clock.advanceBy(700);
+  const paused = ride.togglePause();
+  expect(paused).toMatchObject({ confirmedMode: 'uncontrolled', targetW: null, session: { phase: 'paused', activeElapsedMs: 700 } });
+  clock.advanceBy(3_000);
+  expect(ride.tick()).toEqual(paused);
+  ride.selectMode('manual');
+  expect(trainer.state().acknowledged).toEqual({ mode: 'uncontrolled' });
+  expect(ride.togglePause()).toMatchObject({ confirmedMode: 'manual', adjustment: { kind: 'resistance', valuePct: 5 } });
+
+  clock.advanceBy(1_300);
+  expect(ride.tick()).toMatchObject({ confirmedMode: 'manual', targetW: null, session: { activeElapsedMs: 2_000 } });
+  expect(ride.selectMode('erg').selectedMode).toBe('manual');
+  ride.togglePause();
+  expect(ride.end()).toMatchObject({ confirmedMode: 'uncontrolled', session: { phase: 'finalizing' } });
+  expect(ride.getRecordedActivity()).toMatchObject({ activeDurationMs: 2_000 });
+});
+
+it('offers workout intensity with a power meter only and excludes unavailable trainer modes', () => {
+  const ride = createRideDashboards({
+    name: 'Power only', section, blocks: [{ durationMs: 1_000, targetW: 100 }], mode: 'manual',
+  }, createManualClock(), () => ({ selectedPowerW: 125, cadenceRpm: null, heartRateBpm: null }));
+  expect(ride.selectMode('manual')).toMatchObject({ availableModes: ['uncontrolled'], selectedMode: 'uncontrolled' });
+  expect(ride.adjust(-1)).toMatchObject({ targetW: 95, adjustment: { kind: 'intensity', valuePct: 95 } });
+});
