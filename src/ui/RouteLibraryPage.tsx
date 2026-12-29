@@ -21,7 +21,8 @@ function routeLink(id: string, page = ''): string {
   return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
 }
 
-export function RouteLibraryPage({ library, devices, launchRide, history }: {
+export function RouteLibraryPage({ library, devices, launchRide, history, offlineReady }: {
+  offlineReady?: Promise<boolean>;
   library: RouteLibrary; history: RideHistory; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
 }): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
@@ -29,6 +30,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history }: {
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
   const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards; ended: boolean } | null>(null);
+  const [offline, setOffline] = useState<boolean | null>(null);
   const [needsPower, setNeedsPower] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
@@ -63,6 +65,12 @@ export function RouteLibraryPage({ library, devices, launchRide, history }: {
     return () => { active = false; };
   }, [library, selected]);
 
+  useEffect(() => {
+    let active = true;
+    void offlineReady?.then(ready => { if (active) setOffline(ready); });
+    return () => { active = false; };
+  }, [offlineReady]);
+
   async function importFile(file: File): Promise<void> {
     setBusy(true); setMessage('');
     const result = await library.importFile(file);
@@ -90,7 +98,10 @@ export function RouteLibraryPage({ library, devices, launchRide, history }: {
       <a href="#routes" aria-current={workoutsOpen || devicesOpen || historyOpen ? undefined : 'page'}>Routes</a>
       <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a>
       <a href="#history" aria-current={historyOpen ? 'page' : undefined}>History</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
-    </nav>}</header>
+    </nav>}
+      {!ride && offlineReady && <p className="offline-status" role="status">{offline === null
+        ? 'Preparing offline access…' : offline ? 'Available offline' : 'Offline setup unavailable'}</p>}
+    </header>
     {ride && (ride.ended ? <FinishedRideSummary ride={ride.session} name={ride.plan.name} history={history} onClose={() => setRide(null)} />
       : <RideDashboard ride={ride.session} plan={ride.plan} onEnd={() => {
         ride.session.end();

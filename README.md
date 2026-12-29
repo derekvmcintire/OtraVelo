@@ -25,6 +25,23 @@ History lists completed rides and unfinished checkpoints. Recover an unfinished 
 
 Open Bluetooth diagnostics from the library navigation. Select a device in Chrome to grant access and inspect the connection and supported services. The list covers six standard services: Fitness Machine, Cycling Power, Cycling Speed and Cadence, Heart Rate, Device Information, and Battery. Disconnect ends the connection and keeps the last service results visible.
 
+## Install and use offline
+
+OtraVelo installs locally in Chrome on macOS without a paid service or an OtraVelo account. Use the pinned Node version above. Run `npm ci` while connected if dependencies are not already installed, then build and start the local preview.
+
+```sh
+npm run build
+npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort
+```
+
+1. Open [the local preview](http://127.0.0.1:4173/) in a regular Chrome profile. Wait for **Available offline** in the library header.
+2. In Chrome, select **More** → **Cast, save, and share** → **Install page as app**. The install option may also appear in the address bar. [Chrome web app installation guide](https://support.google.com/chrome/answer/9658361)
+3. Close the app and reopen OtraVelo from Chrome’s apps list or macOS. With offline setup complete, the app can reopen after the preview server stops. Pair a simulated power source in Devices, finish a ride, then open its summary in History and download a FIT file.
+
+Use the same Chrome profile and local URL so the app can find its cache and IndexedDB library. A separate Chrome profile needs its own setup and starts with an empty library. Allow site data for the local address. Clearing it removes the offline copy and local ride data, so export FIT files or a library backup before clearing it. If Chrome cannot keep the offline cache, keep the local preview running to open the app without internet access. Simulated rides require no Bluetooth permission. Chrome asks for device access if you choose a real device in Bluetooth diagnostics.
+
+For updates, rebuild and start the preview at the same URL. Open OtraVelo while the server is running, then close its windows and tabs so Chrome can activate the new offline build.
+
 ## Verification
 
 Run these commands from the repository root. Pull requests use the same checks after a clean install.
@@ -37,3 +54,5 @@ npm run build
 ```
 
 The build writes the static application to `dist/`. ESLint enforces source-layer boundaries, including the prohibition on domain modules importing UI code.
+
+To verify the installed app in Chrome, build first and run `node tools/check-offline.mjs`. It uses two temporary profiles and a local preview server. Set `OTRAVELO_CHROME_PATH` if Chrome is installed outside its standard macOS path.
