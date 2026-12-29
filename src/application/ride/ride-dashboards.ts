@@ -10,7 +10,8 @@ import type { LibraryResult } from '../ports/library-result';
 import type { RideCheckpoint, RideJournal } from '../ports/ride-journal';
 import type { RideClock } from '../ports/clock';
 import type { RideSample } from '../ports/recorded-activity';
-import type { TrainerTarget } from '../ports/trainer-control';
+import type { PairingSession } from '../devices/pairing-session';
+import type { TrainerLimits, TrainerTarget } from '../ports/trainer-control';
 import { journalRide } from './journaled-ride';
 import { createRideSessionController, plannedTargetAt } from './ride-session';
 import type { TrainerCoordinator } from './trainer-coordinator';
@@ -138,7 +139,7 @@ export function createRideDashboards(
       if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
     }
     const current = trainer.state();
-    if (current.pendingId !== null || sameTarget(target, current.acknowledged)) return;
+    if (current.error === 'disconnected' || current.pendingId !== null || sameTarget(target, current.acknowledged)) return;
     if (!trainer.request(target).ok && current.acknowledged?.mode !== 'uncontrolled') trainer.request(release);
   }
 
@@ -163,6 +164,18 @@ export function createRideDashboards(
   updateTrainer();
   return {
     snapshot,
+    reconcileTrainer(limits, releaseCurrent) {
+      if (!trainer || session.phase === 'finalizing') return snapshot();
+      // Changing the controlled device always requires an explicit new mode selection.
+      if (releaseCurrent) trainer.request({ mode: 'uncontrolled' });
+      selectedMode = 'uncontrolled';
+      trainer.handle({ type: 'disconnected' });
+      if (limits) {
+        trainer.handle({ type: 'reconnected', limits });
+        trainer.request({ mode: 'uncontrolled' });
+      }
+      return snapshot();
+    },
     tick() {
       if (session.phase === 'active') {
         advanceMotion();
@@ -233,10 +246,33 @@ export function createRideDashboards(
 export interface RideDashboards {
   snapshot(): DashboardSnapshot;
   tick(): DashboardSnapshot;
+  reconcileTrainer(limits: TrainerLimits | null, releaseCurrent: boolean): DashboardSnapshot;
   end(): DashboardSnapshot;
   togglePause(): DashboardSnapshot;
   selectMode(mode: ControlMode): DashboardSnapshot;
   adjust(direction: -1 | 1): DashboardSnapshot;
   saveRecording(retry?: boolean): Promise<LibraryResult<RideCheckpoint | null>>;
   getRecordedActivity: ReturnType<typeof createRideSessionController>['getRecordedActivity'];
+}
+
+/** Wire the simulated pairing state to a single ride coordinator. */
+export function createPairedRide(plan: DashboardPlan, clock: RideClock, devices: PairingSession,
+  trainer: TrainerCoordinator, recording?: { sessionId: string; journal: RideJournal }): RideDashboards | null {
+  if (!devices.snapshot().ready) return null;
+  const activeTrainer = () => {
+    const state = devices.snapshot();
+    const id = state.selected.trainer;
+    return id && state.connections[id] === 'connected' ? id : null;
+  };
+  let trainerId = activeTrainer();
+  const ride = createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer, recording);
+  const unsubscribe = devices.subscribe(() => {
+    const next = activeTrainer();
+    if (next === trainerId) return;
+    const state = devices.snapshot();
+    const releaseCurrent = trainerId !== null && state.connections[trainerId] === 'connected';
+    trainerId = next;
+    ride.reconcileTrainer(next ? state.limits : null, releaseCurrent);
+  });
+  return { ...ride, end() { unsubscribe(); return ride.end(); } };
 }

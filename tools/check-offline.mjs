@@ -116,8 +116,18 @@ async function withChrome(profile, use) {
   finally { await chrome.close(); }
 }
 
+async function openDevices(page) {
+  await page.evaluate('document.querySelector(".device-toggle").click()');
+  await page.waitFor('!!document.querySelector(".device-panel[open] .devices")');
+}
+
+async function closeDevices(page) {
+  await page.click('button', 'Close devices');
+  await page.waitFor('!document.querySelector(".devices")');
+}
+
 async function pairTrainerPower(page) {
-  await page.click('nav a', 'Devices');
+  await openDevices(page);
   await page.waitFor('!!document.querySelector(".devices")');
   await page.evaluate('document.querySelector(\'[aria-label="Pair Smart trainer"]\').click()');
   await page.waitFor('!!document.querySelector(".devices select option[value=trainer]")');
@@ -127,6 +137,7 @@ async function pairTrainerPower(page) {
     select.value = 'trainer';
     select.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);
+  await closeDevices(page);
 }
 
 const folder = await mkdtemp(join(tmpdir(), 'otravelo-offline-'));
@@ -195,6 +206,10 @@ try {
     await page.click('button', 'Free ride');
     await page.click('button', 'Start free ride');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Measured power185 W")');
+    await page.screenshot('ride-devices-collapsed');
+    await openDevices(page);
+    await page.screenshot('ride-devices-expanded');
+    await closeDevices(page);
     const markerTop = 'document.querySelector(".route-trace-rider")?.style.top';
     await page.waitFor(markerTop);
     const startTop = Number.parseFloat(await page.evaluate(markerTop));
@@ -212,8 +227,9 @@ try {
 
     await page.click('nav a', 'Workouts');
     await page.waitFor('document.querySelector("h1")?.textContent === "Workouts"');
-    await page.click('nav a', 'Devices');
+    await openDevices(page);
     await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
+    await closeDevices(page);
     await page.click('nav a', 'History');
     await page.click('.brand', 'OtraVelo');
     await page.click('a', 'Choose ride type');
@@ -228,15 +244,22 @@ try {
     await page.click('button', 'End ride');
     await page.waitFor('document.querySelector("main [role=status]")?.textContent === "Ride saved."');
     await page.click('button', 'Back to preparation');
-    await page.click('nav a', 'Devices');
+    await openDevices(page);
     await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
     await page.evaluate('document.querySelector(\'[aria-label="Disconnect Smart trainer"]\').click()');
     await page.waitFor('!!document.querySelector(\'[aria-label="Reconnect Smart trainer"]\')');
-    await page.click('nav a', 'Routes');
-    await page.click('a', 'Choose ride type');
-    await page.click('button', 'Free ride');
+    await closeDevices(page);
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.free-ride-fields input[type=range]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '73');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await page.waitFor('document.querySelector(".free-ride-fields").textContent.includes("73%")');
     await page.click('button', 'Start free ride');
-    await page.waitFor('!!document.querySelector(".ride-start-message")');
+    await page.click('.ride-start-message button', 'Devices');
+    await page.waitFor('!!document.querySelector(".device-panel[open]")');
+    await closeDevices(page);
+    assert(await page.evaluate('document.querySelector(".free-ride-fields input[type=range]")?.value === "73"'), 'Preserve the preparation form');
     await page.click('nav a', 'History');
     await page.waitFor('document.querySelectorAll(".ride-history li").length === 2');
 

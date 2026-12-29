@@ -104,6 +104,7 @@ export function RideDashboard({ plan, ride, onEnd }: {
   useEffect(() => {
     function shortcut(event: KeyboardEvent): void {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (document.querySelector('dialog[open]')) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable ||
         target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="spinbutton"]'))) return;

@@ -18,7 +18,7 @@ export interface TrainerCoordinator {
   supportsMode(mode: TrainerTarget['mode']): boolean;
   request(target: TrainerTarget): { ok: true } | { ok: false; error: { code: RequestError } };
   observeRide(session: RideSession): void;
-  handle(event: TrainerReply | { type: 'disconnected' | 'reconnected' }): void;
+  handle(event: TrainerReply | { type: 'disconnected' } | { type: 'reconnected'; limits?: TrainerLimits }): void;
 }
 
 const release = { mode: 'uncontrolled' } as const;
@@ -40,7 +40,7 @@ function supported(target: TrainerTarget, limits: TrainerLimits): boolean {
 
 /** Start with an explicitly selected, connected simulated trainer at its known baseline. */
 export function createTrainerCoordinator(
-  port: TrainerControlPort, clock: Clock, limits: TrainerLimits, replyTimeoutMs: number,
+  port: TrainerControlPort, clock: Clock, initialLimits: TrainerLimits, replyTimeoutMs: number,
   sessionId: string,
 ): TrainerCoordinator {
   if (!(Number.isFinite(replyTimeoutMs) && replyTimeoutMs > 0) || !sessionId) {
@@ -49,6 +49,7 @@ export function createTrainerCoordinator(
   let state: TrainerState = { requested: release, acknowledged: release, pendingId: null, error: null };
   let session: RideSession | null = null;
   let connected = true;
+  let limits = initialLimits;
   let sequence = 0;
   let deadlineMs = 0;
   let releaseAfterReply = false;
@@ -88,6 +89,7 @@ export function createTrainerCoordinator(
   return {
     state: () => { expire(); return state; },
     supportsMode(mode) {
+      if (!connected) return mode === 'uncontrolled';
       switch (mode) {
         case 'erg': return limits.powerW !== undefined;
         case 'terrain': return limits.gradeRatio !== undefined;
@@ -126,6 +128,7 @@ export function createTrainerCoordinator(
         loseConfirmation('disconnected');
       } else if (event.type === 'reconnected') {
         connected = true;
+        limits = event.limits ?? limits;
       } else if (event.type === 'command-reply' && event.commandId === state.pendingId) {
         if (event.atMs >= deadlineMs || clock.nowMs() >= deadlineMs) {
           loseConfirmation('confirmation-lost');
