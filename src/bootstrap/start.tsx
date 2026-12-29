@@ -1,5 +1,4 @@
-import { simulatedDevices, sampleSimulatedDevices } from '../adapters/simulated-pairing';
-import { createPairingSession } from '../application/devices/pairing-session';
+import { startDeviceSession } from './device-session';
 import { DeviceControl, DevicesPage } from '../ui/DevicesPage';
 import { createRoot } from 'react-dom/client';
 import { openIndexedLibrary } from '../adapters/persistence/indexed-library';
@@ -11,7 +10,7 @@ import { RiderSettingsPage } from '../ui/RiderSettingsPage';
 export function start(container: HTMLElement): void {
   const root = createRoot(container);
   const view = new URLSearchParams(location.search).get('view');
-  const session = createPairingSession(simulatedDevices, { nowMs: () => performance.now(), nowUtcMs: () => Date.now() }, sampleSimulatedDevices);
+  const session = startDeviceSession({ nowMs: () => performance.now(), nowUtcMs: () => Date.now() });
   if (view === 'pairing') {
     root.render(<DevicesPage session={session} />);
     return;

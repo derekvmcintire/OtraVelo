@@ -14,3 +14,14 @@ export interface SensorReading {
   readonly heartRateBpm?: number;
   readonly cadenceRpm?: number;
 }
+
+/** Browser-independent preferences, never a record of a live connection. */
+export interface DeviceSetup {
+  readonly selected: Readonly<Record<DeviceRole, string | null>>;
+  readonly clearedRoles: readonly DeviceRole[];
+  readonly disconnectedIds: readonly string[];
+}
+export interface DeviceSetupStore {
+  load(): DeviceSetup | null;
+  save(setup: DeviceSetup): void;
+}

@@ -1,3 +1,4 @@
+import { connectedSource } from '../devices/device-roles';
 import { maxPhysicsStepMs, stepVirtualSpeed } from '../../domain/physics/virtual-speed';
 import type { ControlMode, RiderProfile } from '../../domain/profile/rider-settings';
 import { createRouteCursor } from '../../domain/route/route-cursor';
@@ -259,11 +260,7 @@ export interface RideDashboards {
 export function createPairedRide(plan: DashboardPlan, clock: RideClock, devices: PairingSession,
   trainer: TrainerCoordinator, recording?: { sessionId: string; journal: RideJournal }): RideDashboards | null {
   if (!devices.snapshot().ready) return null;
-  const activeTrainer = () => {
-    const state = devices.snapshot();
-    const id = state.selected.trainer;
-    return id && state.connections[id] === 'connected' ? id : null;
-  };
+  const activeTrainer = () => connectedSource(devices.snapshot(), 'trainer', devices.devices);
   let trainerId = activeTrainer();
   const ride = createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer, recording);
   const unsubscribe = devices.subscribe(() => {

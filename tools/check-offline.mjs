@@ -130,13 +130,7 @@ async function pairTrainerPower(page) {
   await openDevices(page);
   await page.waitFor('!!document.querySelector(".devices")');
   await page.evaluate('document.querySelector(\'[aria-label="Pair Smart trainer"]\').click()');
-  await page.waitFor('!!document.querySelector(".devices select option[value=trainer]")');
-  await page.evaluate(`(() => {
-    const power = [...document.querySelectorAll('.devices label')].find(label => label.firstChild.textContent === 'Power source');
-    const select = power.querySelector('select');
-    select.value = 'trainer';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  })()`);
+  await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
   await closeDevices(page);
 }
 
@@ -201,6 +195,11 @@ try {
     await page.waitFor(appReady + ' && typeof window.advanceRide === "function"');
 
     await pairTrainerPower(page);
+    await page.call('Page.reload');
+    await page.waitFor(appReady + ' && typeof window.advanceRide === "function"');
+    await openDevices(page);
+    await page.waitFor(`document.querySelector(".devices select")?.value === "trainer" && !!document.querySelector('[aria-label="Disconnect Smart trainer"]')`);
+    await closeDevices(page);
     await page.click('nav a', 'Routes');
     await page.click('a', 'Choose ride type');
     await page.click('button', 'Free ride');
@@ -265,6 +264,9 @@ try {
 
     await page.call('Page.reload');
     await page.waitFor('document.querySelectorAll(".ride-history li").length === 2');
+    await openDevices(page);
+    await page.waitFor(`document.querySelector(".devices select")?.value === "trainer" && !!document.querySelector('[aria-label="Reconnect Smart trainer"]')`);
+    await closeDevices(page);
     await page.click('.ride-history li:first-child a', 'View summary');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Average measured power185 W")');
     await page.screenshot('offline-summary');
@@ -315,7 +317,7 @@ try {
     await page.click('nav a', 'Bluetooth diagnostics');
     await page.waitFor('Array.from(document.querySelectorAll("h2")).some(node => node.textContent === "Bluetooth diagnostics")');
   });
-  globalThis.console.log('Chrome 1280 × 720: two clean installs, offline launch, two rides with one pairing, explicit disconnect, History, FIT export and reimport passed.');
+  globalThis.console.log('Chrome 1280 × 720: two clean installs, offline launch, two rides with one pairing, setup restoration and explicit disconnect after reload, History, FIT export and reimport passed.');
 } finally {
   await stopServer();
   for (const profile of installed) {
