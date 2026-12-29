@@ -1,0 +1,17 @@
+.route-library .library-layout:has(.custom-setup) { grid-template-columns: 1fr; }
+.library-layout:has(.custom-setup) > aside { padding: .5rem; }
+.library-layout:has(.custom-setup) > aside ul { display: flex; overflow-x: auto; margin: 0; }
+.library-layout:has(.custom-setup) > aside li { flex: none; }
+.library-layout:has(.custom-setup) > aside li a { padding: .4rem .75rem; }
+.library-layout > section:has(.custom-setup) { background: transparent; border: none; padding: 0; }
+.custom-setup { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+.custom-setup > div { min-width: 0; padding: 1rem; border-radius: .7rem; color: white; background: #1e2932; }
+.custom-setup h3 { margin: 0; }
+.custom-setup .course-fields { padding: .4rem 0; }
+.custom-setup .course-stats { gap: 1rem; color: #cad9e3; padding: .7rem 0; }
+.custom-setup .course-stats strong { color: white; }
+.custom-setup .course-trace { margin-top: .6rem; background: #182128; }
+.custom-setup canvas { max-height: 180px; object-fit: contain; filter: brightness(2.2); }
+.custom-setup details { max-height: 10rem; overflow: auto; }
+.custom-setup .ride-options button { width: 100%; background: #68cba0; color: #10251d; font-weight: bold; }
+@media(max-width:800px) { .custom-setup { grid-template-columns: 1fr; } }

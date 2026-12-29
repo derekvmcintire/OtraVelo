@@ -10,6 +10,8 @@ import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { resolveIntervals } from '../domain/workout/custom-intervals';
 import type { ReplayBlock } from '../domain/workout/replay-blocks';
+import { previewReplayMetrics } from '../application/workout/replay-preview';
+import './custom-setup.css';
 import { CourseSectionPicker } from './CourseSectionPicker';
 
 function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
@@ -101,13 +103,26 @@ function SavedWorkout({ item, library, entries, settings, onRide }: {
   }
   const blocks = scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
     settings?.preferences.custom.scalePct ?? 100);
-  return <>
-    <h3>Prepare custom workout</h3>
-    {settings === undefined ? <p role="status">Loading rider settings…</p> : <WorkoutTargets blocks={blocks} />}
+  const estimates = previewReplayMetrics(blocks, settings?.profile.ftpW ?? null);
+  return <div className="custom-setup">
+    <div><h3>Selected course</h3>
     <CustomCourse entries={entries} library={library} onRide={settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
         mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} />
-  </>;
+    </div>
+    <div><h3>Prepare custom workout</h3>
+      {settings === undefined ? <p role="status">Loading rider settings…</p> : <>
+        <WorkoutTargets blocks={blocks} />
+        <div className="course-stats">
+          <span>Power scale<strong>{settings?.preferences.custom.scalePct ?? 100}%</strong></span>
+          <span>FTP<strong>{settings?.profile.ftpW ?? '—'} W</strong></span>
+          <span>Average power<strong>{estimates.averagePowerW?.toFixed(0) ?? '—'} W</strong></span>
+          <span>Estimated NP<strong>{estimates.normalizedPowerW?.toFixed(0) ?? '—'} W</strong></span>
+          <span>Estimated TSS<strong>{estimates.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
+        </div>
+      </>}
+    </div>
+  </div>;
 }
 
 export function WorkoutsPage({ library, entries, settings, workoutId, onRide }: {
