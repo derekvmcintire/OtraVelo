@@ -1,0 +1,19 @@
+.route-library .activity-summary { margin-block: .8rem; }
+.route-library .activity-summary h1 { font-size: 1.6rem; margin: 0; }
+.activity-summary h2, .activity-summary p { margin: .35rem 0; font-size: 1rem; }
+.activity-summary .dashboard-metrics { margin-block: .7rem; }
+.activity-summary .dashboard-metrics div, .activity-charts section { background: var(--ov-panel); color: white; border-radius: .55rem; padding: .85rem; }
+.activity-summary .dashboard-metrics dt { color: var(--ov-muted); }
+.activity-charts { display: grid; grid-template-columns: 2fr 1fr; gap: .7rem; }
+.activity-charts svg { display: block; width: 100%; max-height: 15vh; fill: none; stroke-width: 2; }
+.activity-charts span { color: var(--ov-chart-high); }
+.activity-charts .course-trace { background: var(--ov-surface); margin-top: 1rem; }
+.activity-charts canvas { filter: brightness(2.2); }
+.activity-summary .ride-options { margin-top: .8rem; }
+.activity-summary .ride-options button:last-child { margin-left: auto; }
+.activity-summary [role=alert] { color: #9a3126; font-weight: 700; }
+@media(max-width: 760px) { .activity-charts { grid-template-columns: 1fr; } }
+
+.recording-axis text { fill: var(--ov-muted); stroke: none; font: 11px system-ui, sans-serif; }
+.recording-axis line { stroke: #526574; stroke-width: 1px; }
+.recording-legend { display: flex; flex-wrap: wrap; gap: .75rem; padding: 0; margin: 0 0 .7rem; list-style: none; font-size: .8rem; }

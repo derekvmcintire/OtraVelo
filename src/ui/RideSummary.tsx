@@ -1,3 +1,7 @@
+import './activity-summary.css';
+import './desktop-theme.css';
+import { activityTrace } from './activity-trace';
+import type { RecordedRideSample } from '../application/ports/recorded-activity';
 import { useEffect, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { RecordedActivity } from '../application/ports/recorded-activity';
@@ -7,9 +11,78 @@ import { summarizeRide } from '../application/ride/ride-history';
 import type { RideHistory } from '../application/ride/ride-history';
 import { rideDuration, rideSummaryLink } from './ride-history-format';
 import './ride-dashboard.css';
+import { RouteTrace } from './RouteTrace';
 
 function value(reading: number | null, digits: number, unit = ''): string {
   return reading === null ? '—' : reading.toFixed(digits) + unit;
+}
+
+interface ChartSeries {
+  label: string;
+  color: string;
+  read: (sample: RecordedRideSample) => number | null;
+  stepped?: boolean;
+}
+function RecordingChart({ activity, min, max, unit, label, series }: {
+  activity: RecordedActivity; min: number; max: number; unit: string; label: string;
+  series: readonly ChartSeries[];
+}): ReactElement {
+  const ceiling = Math.max(min + 1, max);
+  const durationMin = activity.activeDurationMs / 60_000;
+  return <><svg viewBox="0 0 720 140" role="img" aria-label={label}>
+    <g className="recording-axis">
+      <text x="0" y="14">{Math.round(ceiling)} {unit}</text>
+      <text x="0" y="114">{Math.round(min)} {unit}</text>
+      <text x="52" y="135">0 min</text>
+      <text x="712" y="135" textAnchor="end">{Number(durationMin.toFixed(2))} min</text>
+      <line x1="52" y1="10" x2="712" y2="10" />
+      <line x1="52" y1="110" x2="712" y2="110" />
+    </g>
+    <g transform="translate(52 10)">{series.map(entry => {
+      const trace = activityTrace(activity.samples, activity.activeDurationMs, entry.read, { min, max: ceiling }, entry.stepped ?? false);
+      return <g key={entry.label} stroke={entry.color}>
+        <path d={trace.path} strokeDasharray={entry.stepped ? '5 4' : undefined} />
+        {trace.isolated.map((point, i) => <circle key={i} cx={point.x} cy={point.y} r="2" fill={entry.color} />)}
+      </g>;
+    })}</g>
+  </svg><ul className="recording-legend">{series.map(entry => <li key={entry.label} style={{ color: entry.color }}>
+    {entry.label}{!activity.samples.some(sample => entry.read(sample) !== null) && ' unavailable'}
+  </li>)}</ul></>;
+}
+
+function ActivityCharts({ activity }: { activity: RecordedActivity }): ReactElement {
+  const { samples } = activity;
+  const segments: { points: (NonNullable<RecordedRideSample['routePosition']> & { distanceM: number })[] }[] = [];
+  let segment: typeof segments[number] | null = null;
+  for (const sample of samples) {
+    if (!sample.routePosition) { segment = null; continue; }
+    if (!segment) { segment = { points: [] }; segments.push(segment); }
+    segment.points.push({ ...sample.routePosition, distanceM: sample.routePosition.cumulativeDistanceM });
+  }
+  const peakW = samples.reduce((peak, sample) => Math.max(peak, sample.selectedPowerW ?? 0, sample.plannedTargetW ?? 0), 1);
+  const imperial = activity.profileSnapshot?.units === 'imperial';
+  const elevation = (sample: RecordedRideSample) => {
+    const elevationM = sample.routePosition?.elevationM ?? null;
+    return elevationM === null ? null : elevationM * (imperial ? 3.28084 : 1);
+  };
+  const [low, high] = samples.reduce(([min, max], sample) => {
+    const value = elevation(sample);
+    return value === null ? [min, max] : [Math.min(min, value), Math.max(max, value)];
+  }, [Infinity, -Infinity]);
+  return <div className="activity-charts">
+    <section><h2>Power</h2>
+      <RecordingChart activity={activity} min={0} max={peakW} unit="W" label="Measured and planned power over active time"
+        series={[
+          { label: 'Planned', color: 'var(--ov-chart-high)', read: s => s.plannedTargetW, stepped: true },
+          { label: 'Measured', color: 'var(--ov-accent)', read: s => s.selectedPowerW },
+        ]} />
+      <h2>Elevation</h2>
+      {Number.isFinite(low) ? <RecordingChart activity={activity} min={low} max={high} unit={imperial ? 'ft' : 'm'}
+        label="Elevation over active time" series={[{ label: 'Elevation', color: 'var(--ov-accent)', read: elevation }]} />
+        : <p>Elevation unavailable</p>}
+    </section>
+    <section><h2>Recorded route</h2><div className="course-trace"><RouteTrace segments={segments} /></div></section>
+  </div>;
 }
 
 export function RideSummary({ activity, history, name, recovered, actions, children }: {
@@ -31,7 +104,7 @@ export function RideSummary({ activity, history, name, recovered, actions, child
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <main>
+  return <main className="activity-summary">
     <h1>Ride summary</h1>
     {name && <h2>{name}</h2>}
     <p>{new Date(activity.startedAtUtcMs).toLocaleString()}</p>
@@ -46,6 +119,7 @@ export function RideSummary({ activity, history, name, recovered, actions, child
       <div><dt>Training stress score</dt><dd>{value(metrics.trainingStressScore, 0)}</dd></div>
     </dl>
     {children}
+    {activity.samples.length > 0 && <ActivityCharts activity={activity} />}
     <div className="ride-options">
       {actions}
       <button disabled={activity.samples.length === 0} onClick={download}>Download FIT</button>
