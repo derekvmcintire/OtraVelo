@@ -15,3 +15,16 @@ body:has(.devices) { margin: 0; background: #f7f8f4; }
 .devices button { color: white; background: #175c49; cursor: pointer; }
 .devices button:disabled { background: #e5e8e4; color: #59665e; cursor: default; }
 @media (max-width: 680px) { .device-columns { grid-template-columns: 1fr; gap: 0; } }
+.device-toggle, .close-devices { padding: .4rem 1rem; font: inherit; border: 1px solid #88b6a8; border-radius: .5rem; background: #175c49; color: white; cursor: pointer; }
+.device-toggle span { display: block; font-size: .75rem; }
+.device-panel { width: min(960px, 90vw); max-height: 85vh; border: 0; border-radius: 1rem; background: #131b21; }
+.device-panel::backdrop { background: #102d28aa; }
+.close-devices { float: right; }
+.device-panel .devices { margin: 0; padding: 1rem; }
+.device-panel .devices, .device-panel .devices h2 { color: #f4f8fa; }
+.device-panel .devices h1 { font-size: 1.6rem; margin: 0; }
+.device-panel .devices section { background: #1e2932; border: 0; }
+.device-panel .devices article, .device-panel .devices select { background: #26333e; color: white; padding: .7rem; border: 0; border-radius: .4rem; }
+.device-panel .devices small, .device-panel .devices p { color: #bccbd6; }
+.device-panel .devices small[data-connected=true] { color: #73deb0; }
+.device-panel .devices button, .close-devices { color: #10251d; background: #68cba0; font-weight: 600; }
