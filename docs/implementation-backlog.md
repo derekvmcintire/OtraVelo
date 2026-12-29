@@ -69,7 +69,11 @@ Start with **CC-01**. Each row is one proposed ticket. Treat TF references as se
 
 ## 6. Refine devices and the desktop UI
 
-Use simulated devices for these tickets. [Desktop UI alignment #66](https://github.com/derekvmcintire/OtraVelo/issues/66) tracks the screen reviews. The page numbers below refer to the [desktop wireframes PDF](cycling-companion-desktop-wireframes-complete.pdf). Review the rendered page before implementing each screen, capture the before and after layouts in Chrome at 1280 × 720, and record any agreed deviations in the issue. CC-36 and CC-39 cover pages 12 and 8 as part of their functional work. The equipment and release dependencies in section 5 still apply to that work.
+Use simulated devices for these tickets. [Desktop UI alignment #66](https://github.com/derekvmcintire/OtraVelo/issues/66) tracks the screen reviews. The page numbers below refer to the [desktop wireframes PDF](cycling-companion-desktop-wireframes-complete.pdf). Review the rendered page before implementing each screen. Capture the before and after layouts in Chrome at 1280 × 720 when available and record any agreed deviations in the issue. CC-36 and CC-39 cover pages 12 and 8 as part of their functional work. The equipment and release dependencies in section 5 still apply to that work.
+
+**When browser checks are unavailable.** A missing browser, denied local server or unavailable screenshots do not block implementation, draft PRs or the next ticket. Reuse a confirmed environment limitation across the run. Run focused and affected integration tests, typecheck, lint and build. Link the mock page in the draft and list deferred checks with steps and expected results. Capture the base and branch at review time when possible. Leave unverified criteria unchecked. A reproduced product failure still needs a fix. Keep unrelated tickets moving.
+
+**Scheduling.** CC-36 and CC-39–50 can proceed independently once their listed prerequisites land. Keep changes scoped to each screen, especially shared library and dashboard files. Review CC-47 and CC-48 together for consistency. CC-37 requires CC-36 on main. Bench, Live and release verification remain separate.
 
 | Ticket | After | Deliverable and acceptance check | References |
 |---|---|---|---|
