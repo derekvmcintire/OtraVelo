@@ -1,0 +1,13 @@
+.history-order { float: right; }
+.history-order select { padding: .55rem; font: inherit; }
+.history-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+.history-grid ul, .history-grid section { margin: 0; padding: 1rem; background: #1e2932; color: #edf5fa; border-radius: .65rem; }
+.history-grid ul { max-height: 60vh; overflow-y: auto; }
+.history-grid li { padding: 1rem; border: 1px solid transparent; border-radius: .5rem; margin-bottom: .5rem; background: #26333e; }
+.history-grid li:has([aria-pressed=true]) { border-color: #68cba0; }
+.history-grid li > button { font: inherit; font-weight: bold; padding: .3rem; background: transparent; color: white; border: none; cursor: pointer; }
+.history-grid li span { color: #c1d1df; }
+.history-grid .ride-options a { color: #88eac0; }
+.history-grid strong { display: block; font-size: 2rem; margin-bottom: 2rem; }
+.history-grid section a { display: block; background: #68cba0; color: #10251d; padding: .75rem; border-radius: .4rem; text-align: center; font-weight: 700; }
+@media(max-width:800px) { .history-grid { grid-template-columns: 1fr; } }

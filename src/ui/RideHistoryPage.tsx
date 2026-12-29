@@ -1,3 +1,4 @@
+import './history-grid.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryResult } from '../application/ports/library-result';
@@ -12,6 +13,11 @@ export function RideHistoryPage({ history }: { history: RideHistory }): ReactEle
   const [rows, setRows] = useState<LibraryResult<readonly RideCheckpoint[]> | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState('');
+  const [selectedId, select] = useState<string>();
+  const [oldest, setOldest] = useState(false);
+  const ordered = rows?.ok ? [...rows.value].sort((a, b) =>
+    (oldest ? 1 : -1) * (a.timing.startedAtUtcMs - b.timing.startedAtUtcMs)) : [];
+  const selected = ordered.find(row => row.sessionId === selectedId) ?? ordered[0];
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -34,16 +40,27 @@ export function RideHistoryPage({ history }: { history: RideHistory }): ReactEle
   }
 
   return <main className="ride-history">
-    <h1>History</h1>
+    <label className="history-order">Order <select value={oldest ? 'old' : 'new'} onChange={e => setOldest(e.target.value === 'old')}>
+      <option value="new">Newest first</option><option value="old">Oldest first</option>
+    </select></label><h1>History</h1>
     {rows === null ? <p role="status">Loading rides…</p> : !rows.ok ? <p role="alert">Could not load ride history.</p>
       : rows.value.length === 0 ? <p>No recorded rides yet.</p>
-      : <ul>{rows.value.map(row => <li key={row.sessionId}>
-        <span>{new Date(row.timing.startedAtUtcMs).toLocaleString()}</span>
+      : <div className="history-grid"><ul>{ordered.map(row => <li key={row.sessionId}>
+        <button aria-pressed={row === selected} onClick={() => select(row.sessionId)}>
+          {new Date(row.timing.startedAtUtcMs).toLocaleString()}</button>
         <span>{statusLabels[row.status]} · {rideDuration(row.timing.activeDurationMs)} active</span>
         <div className="ride-options">{row.status === 'recording'
           ? <button disabled={recovering} onClick={() => void recover(row)}>Recover ride</button>
           : <a href={rideSummaryLink(row.sessionId)}>View summary</a>}</div>
-      </li>)}</ul>}
+      </li>)}</ul>
+      <section aria-label="Selected ride">
+        <h2>{new Date(selected.timing.startedAtUtcMs).toLocaleDateString()}</h2>
+        <p>{statusLabels[selected.status]}</p>
+        Active duration <strong>{rideDuration(selected.timing.activeDurationMs)}</strong>
+        {selected.status === 'recording'
+          ? <p>Use Recover ride in the list to finish this recording from its latest checkpoint.</p>
+          : <a href={rideSummaryLink(selected.sessionId)}>View summary</a>}
+      </section></div>}
     {error && <p role="alert">{error}</p>}
   </main>;
 }
