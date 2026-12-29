@@ -1,4 +1,4 @@
-.route-library .ride-dashboard { margin-bottom: .75rem; }
+.route-library .ride-dashboard { margin-block: .75rem; }
 .route-library .ride-dashboard h1 { margin: 0; overflow-wrap: anywhere; }
 .dashboard-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .dashboard-heading p { margin: .4rem 0; }
@@ -11,8 +11,27 @@
 .dashboard-metrics dd { white-space: nowrap; margin: .2rem 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dashboard-panel { margin-top: .7rem; }
 .dashboard-panel h2 { font-size: 1.2rem; margin: .25rem 0 .6rem; }
-.dashboard-panel svg { display: block; width: 100%; height: clamp(9rem, 28vh, 17rem); overflow: hidden; margin-top: .4rem; background: #edf2ec; }
+.dashboard-panel svg { display: block; width: 100%; height: clamp(8rem, 19vh, 17rem); overflow: hidden; margin-top: .4rem; background: #edf2ec; }
 .dashboard-trace, .dashboard-cursor { fill: none; vector-effect: non-scaling-stroke; }
 .dashboard-trace { stroke: #146452; stroke-width: 3px; }
 .dashboard-cursor { stroke: #a4571a; stroke-width: 2px; }
 .dashboard-axis { display: flex; justify-content: space-between; margin-top: .35rem; }
+
+.dashboard-controls {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  margin-top: .75rem;
+  padding: .65rem .8rem;
+  background: #f7f8f4;
+  border: 1px solid #d4dfd7;
+  border-radius: .6rem;
+}
+.dashboard-adjustment { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.dashboard-adjustment output { margin-right: .3rem; }
+.dashboard-shortcuts { color: #52665b; font-size: .85rem; }
+.dashboard-controls .dashboard-end { margin-left: auto; }
+.dashboard-controls button:disabled { opacity: .55; }

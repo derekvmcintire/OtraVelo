@@ -3,6 +3,7 @@ import type { ControlMode, RiderProfile } from '../../domain/profile/rider-setti
 import { createRouteCursor } from '../../domain/route/route-cursor';
 import type { RouteSection } from '../../domain/route/route';
 import type { RideSession } from '../../domain/session/ride-session';
+import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
 import type { RideClock } from '../ports/clock';
 import type { RideSample } from '../ports/recorded-activity';
@@ -19,6 +20,8 @@ export interface DashboardPlan {
   readonly difficultyPct?: number;
 }
 
+type Adjustment = { kind: 'intensity' | 'difficulty' | 'resistance'; valuePct: number };
+
 type Readings = Pick<RideSample, 'selectedPowerW' | 'cadenceRpm' | 'heartRateBpm'>;
 
 export interface DashboardSnapshot {
@@ -30,6 +33,10 @@ export interface DashboardSnapshot {
   readonly sectionDistanceM: number | null;
   readonly gradeRatio: number | null;
   readonly elevationM: number | null;
+  readonly blocks: readonly ReplayBlock[] | null;
+  readonly availableModes: readonly ControlMode[];
+  readonly selectedMode: ControlMode;
+  readonly adjustment: Adjustment | null;
   readonly confirmedMode: ControlMode | null;
 }
 
@@ -58,12 +65,35 @@ export function createRideDashboards(
   let readings = read();
   let speedMps: number | null = 0;
   let distanceM = 0;
+  let blocks = plan.blocks;
+  let intensityPct = 100;
+  let difficultyPct = plan.difficultyPct ?? 100;
+  let resistancePct = 0;
+  let selectedMode: ControlMode = plan.mode ?? 'uncontrolled';
+
+  function availableModes(): ControlMode[] {
+    const modes: ControlMode[] = ['uncontrolled'];
+    if (session.workout?.status === 'active' && trainer?.supportsMode('erg')) modes.push('erg');
+    if (cursor && (selectedMode === 'terrain' || cursor.current().gradeRatio !== null)
+      && trainer?.supportsMode('terrain')) modes.push('terrain');
+    if (trainer?.supportsMode('manual')) modes.push('manual');
+    return modes;
+  }
+
+  function adjustment(): Adjustment | null {
+    if (selectedMode === 'terrain') return { kind: 'difficulty', valuePct: difficultyPct };
+    if (selectedMode === 'manual') return { kind: 'resistance', valuePct: resistancePct };
+    return session.workout?.status === 'active' ? { kind: 'intensity', valuePct: intensityPct } : null;
+  }
+
+  if (!availableModes().includes(selectedMode)) selectedMode = 'uncontrolled';
 
   function snapshot(): DashboardSnapshot {
     const position = cursor?.current();
     return {
-      session, readings, speedMps, distanceM,
-      targetW: session.phase === 'active' ? plannedTargetAt(plan.blocks ?? [], session) : null,
+      session, readings, speedMps, distanceM, blocks, selectedMode,
+      availableModes: availableModes(), adjustment: adjustment(),
+      targetW: session.phase === 'active' ? plannedTargetAt(blocks ?? [], session) : null,
       sectionDistanceM: cursor?.sectionDistanceM() ?? null,
       gradeRatio: position?.gradeRatio ?? null,
       elevationM: position?.elevationM ?? null,
@@ -72,29 +102,29 @@ export function createRideDashboards(
   }
 
   function record(): void {
-    ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(plan.blocks ?? [], session),
+    ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(blocks ?? [], session),
       routePosition: cursor?.current() });
   }
 
   function updateTrainer(): void {
     if (!trainer || session.phase !== 'active') return;
     const position = cursor?.current();
-    const targetW = plannedTargetAt(plan.blocks ?? [], session);
+    const targetW = plannedTargetAt(blocks ?? [], session);
     const release = { mode: 'uncontrolled' } as const;
     let target: TrainerTarget = release;
     if (readings.selectedPowerW !== null) {
-      if (plan.mode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
-      if (plan.mode === 'terrain' && position?.gradeRatio != null) {
-        target = { mode: 'terrain', gradeRatio: position.gradeRatio * (plan.difficultyPct ?? 100) / 100 };
+      if (selectedMode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
+      if (selectedMode === 'terrain' && position?.gradeRatio != null) {
+        target = { mode: 'terrain', gradeRatio: position.gradeRatio * difficultyPct / 100 };
       }
-      if (plan.mode === 'manual') target = { mode: 'manual', resistancePct: 0 };
+      if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
     }
     const current = trainer.state();
     if (current.pendingId !== null || sameTarget(target, current.acknowledged)) return;
     if (!trainer.request(target).ok && current.acknowledged?.mode !== 'uncontrolled') trainer.request(release);
   }
 
-  function advance(event: 'tick' | 'end'): DashboardSnapshot {
+  function advanceMotion(): void {
     const previous = session;
     session = ride.dispatch({ type: 'tick' });
     // A suspended tab can advance the workout clock without extrapolating old telemetry.
@@ -107,18 +137,67 @@ export function createRideDashboards(
       distanceM += motion.value.distanceM;
       cursor?.advance(motion.value.distanceM);
     }
-    record();
-    if (event === 'end') session = ride.dispatch({ type: 'end' });
-    else updateTrainer();
-    return snapshot();
+    if (selectedMode === 'erg' && session.workout?.status === 'complete') selectedMode = 'uncontrolled';
   }
 
   record();
   updateTrainer();
   return {
     snapshot,
-    tick: () => session.phase === 'active' ? advance('tick') : snapshot(),
-    end: () => session.phase === 'active' ? advance('end') : snapshot(),
+    tick() {
+      if (session.phase === 'active') {
+        advanceMotion();
+        record();
+        updateTrainer();
+      }
+      return snapshot();
+    },
+    togglePause() {
+      if (session.phase === 'active') {
+        advanceMotion();
+        record();
+        session = ride.dispatch({ type: 'pause' });
+      } else if (session.phase === 'paused') {
+        session = ride.dispatch({ type: 'resume' });
+        readings = read();
+        record();
+        updateTrainer();
+      }
+      return snapshot();
+    },
+    end() {
+      if (session.phase === 'active') {
+        advanceMotion();
+        record();
+      }
+      session = ride.dispatch({ type: 'end' });
+      return snapshot();
+    },
+    selectMode(mode) {
+      if (session.phase !== 'finalizing' && availableModes().includes(mode)) {
+        selectedMode = mode;
+        updateTrainer();
+      }
+      return snapshot();
+    },
+    adjust(direction) {
+      if (session.phase === 'finalizing') return snapshot();
+      if (session.phase === 'active') advanceMotion();
+      const active = adjustment();
+      if (!active) return snapshot();
+      const nextPct = Math.max(0, active.valuePct + direction * 5);
+      switch (active.kind) {
+        case 'intensity':
+          intensityPct = nextPct;
+          blocks = scaleReplayBlocks(plan.blocks ?? [], intensityPct);
+          break;
+        case 'difficulty': difficultyPct = Math.min(100, nextPct); break;
+        case 'resistance': resistancePct = Math.min(100, nextPct); break;
+      }
+      record();
+      updateTrainer();
+      return snapshot();
+    },
     getRecordedActivity: ride.getRecordedActivity,
   };
 }
@@ -127,5 +206,8 @@ export interface RideDashboards {
   snapshot(): DashboardSnapshot;
   tick(): DashboardSnapshot;
   end(): DashboardSnapshot;
+  togglePause(): DashboardSnapshot;
+  selectMode(mode: ControlMode): DashboardSnapshot;
+  adjust(direction: -1 | 1): DashboardSnapshot;
   getRecordedActivity: ReturnType<typeof createRideSessionController>['getRecordedActivity'];
 }

@@ -15,6 +15,7 @@ interface TrainerState {
 
 export interface TrainerCoordinator {
   state(): TrainerState;
+  supportsMode(mode: TrainerTarget['mode']): boolean;
   request(target: TrainerTarget): { ok: true } | { ok: false; error: { code: RequestError } };
   observeRide(session: RideSession): void;
   handle(event: TrainerReply | { type: 'disconnected' | 'reconnected' }): void;
@@ -86,6 +87,14 @@ export function createTrainerCoordinator(
 
   return {
     state: () => { expire(); return state; },
+    supportsMode(mode) {
+      switch (mode) {
+        case 'erg': return limits.powerW !== undefined;
+        case 'terrain': return limits.gradeRatio !== undefined;
+        case 'manual': return limits.resistancePct !== undefined;
+        case 'uncontrolled': return true;
+      }
+    },
     request(target) {
       expire();
       if (!connected) return { ok: false, error: { code: 'disconnected' } };
