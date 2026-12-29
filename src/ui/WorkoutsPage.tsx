@@ -1,3 +1,4 @@
+import './workout-browser.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan } from '../application/ride/ride-dashboards';
@@ -10,11 +11,14 @@ import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { resolveIntervals } from '../domain/workout/custom-intervals';
 import type { ReplayBlock } from '../domain/workout/replay-blocks';
+import { WorkoutPowerProfile } from './WorkoutPowerProfile';
+import { workoutLink } from './workout-navigation';
 import { CourseSectionPicker } from './CourseSectionPicker';
 
 function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
   const durationS = blocks.reduce((sum, block) => sum + block.durationMs, 0) / 1000;
   return <>
+    <WorkoutPowerProfile blocks={blocks} />
     <div className="course-stats"><span>Workout time <strong>{durationS} s</strong></span></div>
     <details><summary>Planned targets</summary><ol>
       {blocks.map((block, index) => <li key={index}>
@@ -24,17 +28,18 @@ function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactEl
   </>;
 }
 
-function CustomCourse({ entries, library, onRide }: {
-  entries: readonly RouteEntry[]; library: RouteLibrary; onRide?: (section: RouteSection) => void;
+function CustomCourse({ entries, library, onRide, courseKey }: {
+  entries: readonly RouteEntry[]; library: RouteLibrary; courseKey?: string; onRide?: (section: RouteSection) => void;
 }): ReactElement {
-  const [courseId, setCourseId] = useState(library.builtin.id);
-  const course = entries.find(entry => entry.id === courseId) ?? library.builtin;
+  const [courseId, setCourseId] = useState(courseKey || encodeURIComponent(library.builtin.id));
+  const course = entries.find(entry => encodeURIComponent(entry.id) === courseId);
   const [loaded, setLoaded] = useState<{ course: RouteEntry; preview: CoursePreview | null }>({
     course: library.builtin, preview: library.defaultPreview,
   });
 
   useEffect(() => {
     let active = true;
+    if (!course) return;
     void library.preview(course).then(result => {
       if (active) setLoaded({ course, preview: result.ok ? result.value : null });
     });
@@ -42,16 +47,18 @@ function CustomCourse({ entries, library, onRide }: {
   }, [course, library]);
 
   return <>
-    <div className="course-fields"><label>Course<select value={course.id} onChange={event => setCourseId(event.target.value)}>
-      {entries.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+    <div className="course-fields"><label>Course<select value={course ? courseId : ''} onChange={event => setCourseId(event.target.value)}>
+      {!course && <option value="">Selected course unavailable · choose another</option>}
+      {entries.map(entry => <option key={entry.id} value={encodeURIComponent(entry.id)}>{entry.name}</option>)}
     </select></label></div>
-    {loaded.course !== course ? <p role="status">Loading course…</p> : loaded.preview
+    {!course ? <p role="alert">Choose an available course.</p> : loaded.course !== course ? <p role="status">Loading course…</p> : loaded.preview
       ? <CourseSectionPicker key={course.id} segments={loaded.preview.segments} onRide={onRide} />
       : <p role="alert">Could not open this course. Choose another course or reload.</p>}
   </>;
 }
 
-function SavedWorkout({ item, library, entries, settings, onRide }: {
+function SavedWorkout({ item, library, entries, settings, onRide, preparing, courseKey }: {
+  preparing: boolean; courseKey?: string;
   item: LibraryItem; library: RouteLibrary; entries: readonly RouteEntry[]; settings: RiderSettings | null | undefined;
   onRide: (plan: DashboardPlan) => void;
 }): ReactElement {
@@ -85,6 +92,12 @@ function SavedWorkout({ item, library, entries, settings, onRide }: {
 
   if (!workout) return <p role="status">Loading workout…</p>;
   if (!workout.ok) return <p role="alert">Could not open this workout. Reload to try again.</p>;
+  if (!preparing) {
+    const blocks = workout.value.type === 'replay' ? workout.value.blocks
+      : scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
+        settings?.preferences.custom.scalePct ?? 100);
+    return <><WorkoutTargets blocks={blocks} /><a className="primary" href={workoutLink(item.id, true, courseKey)}>Prepare ride</a></>;
+  }
   if (workout.value.type === 'replay') {
     const { sourceId, blocks } = workout.value;
     const source = entries.find(entry => entry.id === sourceId);
@@ -104,14 +117,14 @@ function SavedWorkout({ item, library, entries, settings, onRide }: {
   return <>
     <h3>Prepare custom workout</h3>
     {settings === undefined ? <p role="status">Loading rider settings…</p> : <WorkoutTargets blocks={blocks} />}
-    <CustomCourse entries={entries} library={library} onRide={settings === undefined || !blocks.length ? undefined
+    <CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
         mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} />
   </>;
 }
 
-export function WorkoutsPage({ library, entries, settings, workoutId, onRide }: {
-  library: RouteLibrary; entries: readonly RouteEntry[]; settings: RiderSettings | null | undefined; workoutId?: string;
+export function WorkoutsPage({ library, entries, settings, workoutId, workoutPage, courseKey, onRide }: {
+  library: RouteLibrary; entries: readonly RouteEntry[]; settings: RiderSettings | null | undefined; workoutId?: string; workoutPage?: string; courseKey?: string;
   onRide: (plan: DashboardPlan) => void;
 }): ReactElement {
   const [listed, setListed] = useState<Awaited<ReturnType<RouteLibrary['listWorkouts']>>>();
@@ -121,18 +134,24 @@ export function WorkoutsPage({ library, entries, settings, workoutId, onRide }: 
     return () => { active = false; };
   }, [library]);
   const items = listed?.ok ? listed.value : [];
-  const selected = items.find(item => encodeURIComponent(item.id) === workoutId);
+  const selected = !workoutId ? items[0] : items.find(item => encodeURIComponent(item.id) === workoutId);
 
-  return <main><h1>Workouts</h1><div className="library-layout">
+  const preparing = workoutPage === 'prepare' && !!selected;
+  if (preparing && selected) return <main className="workout-browser workout-preparation">
+    <a href={workoutLink(selected.id, false, courseKey)}>Back to Workouts</a><h1>{selected.name}</h1>
+    <SavedWorkout key={selected.id + '/' + (courseKey ?? '')} item={selected} library={library} entries={entries}
+      settings={settings} onRide={onRide} preparing courseKey={courseKey} />
+  </main>;
+  return <main className="workout-browser"><h1>Workouts</h1><div className="library-layout">
     <aside aria-label="Saved workouts">
       {items.length > 0 && <ul>{items.map(item => <li key={item.id}>
-        <a href={'#workouts/' + encodeURIComponent(item.id)} aria-current={item === selected ? 'true' : undefined}>{item.name}</a>
+        <a href={workoutLink(item.id, false, courseKey)} aria-current={item === selected ? 'true' : undefined}>{item.name}<small>{item === selected ? 'Selected workout' : 'View workout ›'}</small></a>
       </li>)}</ul>}
       <a className="primary" href="?view=builder">Interval builder</a>
     </aside>
     <section aria-label="Workout preview">{selected ? <>
       <h2>{selected.name}</h2>
-      <SavedWorkout key={selected.id} item={selected} library={library} entries={entries} settings={settings} onRide={onRide} />
+      <SavedWorkout key={selected.id} item={selected} library={library} entries={entries} settings={settings} onRide={onRide} preparing={false} courseKey={courseKey} />
     </> : !listed ? <p role="status">Loading workouts…</p>
       : !listed.ok ? <p role="alert">Could not load saved workouts. Reload to try again.</p>
       : workoutId ? <p role="alert">This saved workout is unavailable.</p>

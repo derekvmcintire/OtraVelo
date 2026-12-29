@@ -13,6 +13,7 @@ import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { FreeRidePreparation } from './FreeRidePreparation';
 import { ReplayPreparation } from './ReplayPreparation';
+import { workoutLink } from './workout-navigation';
 import { WorkoutsPage } from './WorkoutsPage';
 import { RouteTrace } from './RouteTrace';
 import './route-library.css';
@@ -37,7 +38,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
     id: library.builtin.id, preview: library.defaultPreview,
   });
-  const [tab, id, page] = hash.split('/');
+  const [tab, id, page, courseKey] = hash.split('/');
   const devicesOpen = tab === '#devices';
   const workoutsOpen = tab === '#workouts';
   const historyOpen = tab === '#history';
@@ -113,7 +114,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       Select a connected simulated power source in <a href="#devices">Devices</a> to start.
     </p>}
     {devicesOpen ? <DevicesPage session={devices} embedded />
-      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
+      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} workoutPage={page} courseKey={courseKey} onRide={startRide} />
       : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
       : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
@@ -150,7 +151,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
           {picking ? <div className="ride-chooser"><h3>Choose a ride type</h3><div className="ride-options">
             <div><h4>Power replay</h4><p>{preview.options.replay ? 'Follow the recorded power targets.' : 'No usable power recording.'}</p>
               <button disabled={!preview.options.replay} onClick={() => { location.hash = routeLink(selected.id, 'replay'); }}>Power replay</button></div>
-            <div><h4>Custom workout</h4><p>Choose a workout, then select a course.</p><a href="#workouts">Select workout</a></div>
+            <div><h4>Custom workout</h4><p>Choose a workout for this course.</p><a href={workoutLink('', false, encodeURIComponent(selected.id))}>Select workout</a></div>
             <div><h4>Free ride</h4><p>{preview.options.freeRide ? 'Ride this course at your pace.' : 'No usable course geometry.'}</p>
             <button disabled={!preview.options.freeRide} onClick={() => { location.hash = routeLink(selected.id, 'free'); }}>Free ride</button>
             </div></div>
