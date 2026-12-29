@@ -50,18 +50,20 @@ export function RiderSettingsPage({ library, initial }: {
   return <main className="rider-settings">
     <a href="./">← OtraVelo</a><h1>Rider settings</h1>
     <form onSubmit={save}>
-      <fieldset><legend>Rider and bike</legend>
+      <div><fieldset><legend>Rider profile</legend>
         <label>FTP (W, optional)<input name="ftp" type="number" step="any" defaultValue={profile?.ftpW ?? ''} /></label>
         <label>Rider weight (kg)<input required name="rider" type="number" step="any" defaultValue={profile?.riderMassKg} /></label>
-        <label>Bike weight (kg)<input required name="bike" type="number" step="any" defaultValue={profile?.bikeMassKg} /></label>
-        <label>Bike type<select name="type" defaultValue={profile?.bikeType ?? 'road'}>
-          {Object.entries(bikeNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-        </select></label>
         <label>Ride display units<select name="units" defaultValue={profile?.units ?? 'metric'}>
           <option value="metric">Metric</option><option value="imperial">Imperial</option>
         </select></label>
       </fieldset>
-      <fieldset><legend>Power replay</legend>
+      <fieldset><legend>Bike profile</legend>
+        <label>Bike weight (kg)<input required name="bike" type="number" step="any" defaultValue={profile?.bikeMassKg} /></label>
+        <label>Bike type<select name="type" defaultValue={profile?.bikeType ?? 'road'}>
+          {Object.entries(bikeNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select></label>
+      </fieldset></div>
+      <div><fieldset><legend>Power replay</legend>
         <label>Scale (%)<input name="replayScale" required type="number" min="0" step="any" defaultValue={prefs.replay.scalePct} /></label>
         <label>Averaging (s)<input name="averaging" required type="number" min=".001" step=".001" defaultValue={prefs.replay.averagingMs / 1000} /></label>
         {modeField('replayMode', 'Replay control', prefs.replay.mode)}
@@ -74,7 +76,8 @@ export function RiderSettingsPage({ library, initial }: {
         <label>Gradient difficulty (%)<input required name="difficulty" type="number" min="0" max="100" step="any" defaultValue={prefs.free.difficultyPct} /></label>
         {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
       </fieldset>
-      <button disabled={busy}>Save settings</button><output aria-live="polite">{status}</output>
+      </div>
+      <div><button disabled={busy}>Save settings</button><output aria-live="polite">{status}</output></div>
     </form>
     <LibraryBackup backup={library.backup} />
   </main>;
