@@ -36,6 +36,16 @@ export function createRideSessionController(
   return createRecordingController(clock, workoutDurationMs, (sample: RideSample) => sample.plannedTargetW, trainer, profile);
 }
 
+export function plannedTargetAt(blocks: readonly ReplayBlock[], { workout }: RideSession): number | null {
+  if (workout?.status !== 'active') return null;
+  let blockEndMs = 0;
+  for (const block of blocks) {
+    blockEndMs += block.durationMs;
+    if (workout.elapsedMs < blockEndMs) return block.targetW;
+  }
+  return null;
+}
+
 export function createReplayRideSessionController(
   clock: RideClock,
   blocks: readonly ReplayBlock[],
@@ -46,16 +56,9 @@ export function createReplayRideSessionController(
   const plan = blocks.map(block => ({ ...block }));
   const durationMs = plan.reduce((total, block) => total + block.durationMs, 0);
   let scaledBlocks = scaleReplayBlocks(plan, initialIntensityPct);
-  const ride = createRecordingController<RideObservation>(clock, durationMs, (_, { workout }) => {
-    if (workout?.status !== 'active') return null;
-
-    let blockEndMs = 0;
-    for (const block of scaledBlocks) {
-      blockEndMs += block.durationMs;
-      if (workout.elapsedMs < blockEndMs) return block.targetW;
-    }
-    return null;
-  }, trainer, profile);
+  const ride = createRecordingController<RideObservation>(
+    clock, durationMs, (_, session) => plannedTargetAt(scaledBlocks, session), trainer, profile,
+  );
 
   return {
     ...ride,

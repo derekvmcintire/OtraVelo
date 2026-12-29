@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactElement } from 'react';
+import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
+import { routeSectionPoints } from '../domain/route/route';
+import './ride-dashboard.css';
+
+const modeLabels = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
+
+function elapsed(ms: number): string {
+  const seconds = Math.floor(ms / 1_000);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function reading(value: number | null, unit: string, precision = 0): string {
+  return value === null ? '—' : value.toFixed(precision) + ' ' + unit;
+}
+
+function WorkoutChart({ blocks, workout }: {
+  blocks: NonNullable<DashboardPlan['blocks']>;
+  workout: NonNullable<DashboardSnapshot['session']['workout']>;
+}): ReactElement {
+  const maxW = blocks.reduce((peak, block) => Math.max(peak, block.targetW ?? 0), 0);
+  let offsetMs = 0;
+  const path = blocks.map(({ durationMs, targetW }) => {
+    const startX = 800 * offsetMs / workout.durationMs;
+    offsetMs += durationMs;
+    return targetW === null ? '' : 'M' + startX + ' ' + (164 - 148 * targetW / Math.max(1, maxW)) + 'H' + 800 * offsetMs / workout.durationMs;
+  }).join(' ');
+  const x = 800 * workout.elapsedMs / workout.durationMs;
+  return <section className="dashboard-panel"><div className="dashboard-heading"><h2>Workout timeline</h2>
+    <span>0–{Math.round(maxW)} W</span></div>
+    <svg role="img" aria-label="Planned power over time with workout cursor" viewBox="0 0 800 180" preserveAspectRatio="none">
+      <path className="dashboard-trace" d={path} /><line className="dashboard-cursor" x1={x} x2={x} y2="180" />
+    </svg>
+    <div className="dashboard-axis"><span>{elapsed(workout.elapsedMs)} elapsed</span><span>{elapsed(workout.durationMs)} planned</span></div>
+  </section>;
+}
+
+function TerrainChart({ section, snapshot, imperial, zoom, setZoom }: {
+  section: DashboardPlan['section']; snapshot: DashboardSnapshot; imperial: boolean;
+  zoom: number; setZoom: (zoom: number) => void;
+}): ReactElement {
+  const points = useMemo(() => section ? routeSectionPoints(section) : [], [section]);
+  if (!section || snapshot.sectionDistanceM === null) {
+    return <section className="dashboard-panel"><h2>Terrain profile</h2><p>This ride has no course geometry.</p></section>;
+  }
+
+  const spanM = section.lengthM / zoom;
+  const startM = Math.max(0, Math.min(section.lengthM - spanM, snapshot.sectionDistanceM - spanM / 2));
+  const unit = imperial ? 'mi' : 'km';
+  const divisor = imperial ? 1_609.344 : 1_000;
+  const x = (distanceM: number) => 800 * (distanceM - startM) / spanM;
+  const limits = points.reduce(([min, max], point) => point.elevationM === null ? [min, max]
+    : [Math.min(min, point.elevationM), Math.max(max, point.elevationM)], [Infinity, -Infinity]);
+  const [lowM, highM] = limits;
+  const y = (elevationM: number) => 164 - 148 * (elevationM - lowM) / Math.max(1, highM - lowM);
+  const path = points.map((point, index) => point.elevationM === null ? ''
+    : (points[index - 1]?.elevationM != null ? 'L' : 'M') + x(point.distanceM) + ' ' + y(point.elevationM)).join(' ');
+  const cursorX = x(snapshot.sectionDistanceM);
+
+  return <section className="dashboard-panel"><div className="dashboard-heading"><h2>Terrain profile</h2>
+    <label>Distance zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>
+      <option value={1}>Full section</option><option value={2}>2×</option><option value={4}>4×</option>
+    </select></label></div>
+    {path === '' && <p>Elevation is unavailable for this course.</p>}
+    <svg role="img" aria-label="Course elevation over distance with route cursor" viewBox="0 0 800 180" preserveAspectRatio="none">
+      <path className="dashboard-trace" d={path} /><line className="dashboard-cursor" x1={cursorX} x2={cursorX} y2="180" />
+    </svg>
+    <div className="dashboard-axis"><span>{(startM / divisor).toFixed(2)} {unit}</span><span>{((startM + spanM) / divisor).toFixed(2)} {unit}</span></div>
+  </section>;
+}
+
+export function RideDashboard({ plan, ride, onClose }: {
+  plan: DashboardPlan; ride: RideDashboards; onClose: () => void;
+}): ReactElement {
+  const [snapshot, setSnapshot] = useState(ride.snapshot);
+  const [view, setView] = useState(plan.blocks ? 'workout' : 'terrain');
+  const [zoom, setZoom] = useState(1);
+  const { session, readings, targetW, speedMps, distanceM, gradeRatio, elevationM, confirmedMode } = snapshot;
+  const ended = session.phase === 'finalizing';
+  const imperial = plan.profile?.units === 'imperial';
+  const distanceUnit = imperial ? 'mi' : 'km';
+
+  useEffect(() => {
+    if (ended) return;
+    let previousWorkout = ride.snapshot().session.workout?.status;
+    const timer = setInterval(() => {
+      const next = ride.tick();
+      if (previousWorkout === 'active' && next.session.workout?.status === 'complete') setView('terrain');
+      previousWorkout = next.session.workout?.status;
+      setSnapshot(next);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [ended, ride]);
+
+  return <main className="ride-dashboard">
+    <div className="dashboard-heading"><div><h1>{plan.name}</h1>
+      <p role="status">{ended ? 'Ride ended' : session.workout?.status === 'active' ? 'Workout in progress'
+        : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
+      <button onClick={ended ? onClose : () => setSnapshot(ride.end())}>{ended ? 'Back to preparation' : 'End ride'}</button>
+    </div>
+    <dl className="dashboard-metrics">
+      <div><dt>Ride time</dt><dd>{elapsed(session.activeElapsedMs)}</dd></div>
+      <div><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
+      {session.workout?.status === 'active' && !ended && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
+      <div><dt>Distance</dt><dd>{reading(distanceM / (imperial ? 1_609.344 : 1_000), distanceUnit, 3)}</dd></div>
+      <div><dt>Virtual speed</dt><dd>{reading(speedMps === null ? null : speedMps * (imperial ? 2.23694 : 3.6), imperial ? 'mph' : 'km/h', 1)}</dd></div>
+      <div><dt>Cadence</dt><dd>{reading(readings.cadenceRpm, 'rpm')}</dd></div>
+      <div><dt>Heart rate</dt><dd>{reading(readings.heartRateBpm, 'bpm')}</dd></div>
+    </dl>
+    <div className="dashboard-heading"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
+      {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
+      <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
+    </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
+    {view === 'workout' && plan.blocks && session.workout ? <WorkoutChart blocks={plan.blocks} workout={session.workout} />
+      : <><TerrainChart section={plan.section} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
+        <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
+          {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
+  </main>;
+}

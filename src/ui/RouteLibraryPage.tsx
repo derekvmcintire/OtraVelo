@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import type { PairingSession } from '../application/devices/pairing-session';
+import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
+import { createRouteSection } from '../domain/route/route';
+import { DevicesPage } from './DevicesPage';
+import { RideDashboard } from './RideDashboard';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
@@ -13,16 +18,21 @@ function routeLink(id: string, page = ''): string {
   return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
 }
 
-export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactElement {
+export function RouteLibraryPage({ library, devices, launchRide }: {
+  library: RouteLibrary; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
+}): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
   const [settings, setSettings] = useState<RiderSettings | null | undefined>(undefined);
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
+  const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards } | null>(null);
+  const [needsPower, setNeedsPower] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState<{ id: string; preview: CoursePreview | null }>({
     id: library.builtin.id, preview: library.defaultPreview,
   });
   const [tab, id, page] = hash.split('/');
+  const devicesOpen = tab === '#devices';
   const workoutsOpen = tab === '#workouts';
   const selected = entries.find(row => encodeURIComponent(row.id) === id) ?? library.builtin;
   const preview = loaded.id === selected.id ? loaded.preview : null;
@@ -61,16 +71,28 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
       : 'The import could not be saved. Try again.');
   }
 
+  function startRide(plan: DashboardPlan): void {
+    const session = launchRide(plan);
+    setNeedsPower(!session);
+    if (session) setRide({ session, plan });
+  }
+
   const totalM = preview?.segments.reduce((sum, segment) => sum + segment.lengthM, 0) ?? 0;
   const picking = page === 'choose';
   const replaySelected = page === 'replay' && preview?.options.replay;
   const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
-    <header><a className="brand" href="./">OtraVelo</a><nav aria-label="Library navigation">
-      <a href="#routes" aria-current={workoutsOpen ? undefined : 'page'}>Routes</a>
-      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a><a href="?view=pairing">Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
-    </nav></header>
-    {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} />
+    <header>{ride ? <span className="brand">OtraVelo</span> : <a className="brand" href="./">OtraVelo</a>}{!ride && <nav aria-label="Library navigation">
+      <a href="#routes" aria-current={workoutsOpen || devicesOpen ? undefined : 'page'}>Routes</a>
+      <a href="#workouts" aria-current={workoutsOpen ? 'page' : undefined}>Workouts</a><a href="#devices" aria-current={devicesOpen ? 'page' : undefined}>Devices</a><a href="?view=devices">Bluetooth diagnostics</a>
+    </nav>}</header>
+    {ride ? <RideDashboard ride={ride.session} plan={ride.plan} onClose={() => setRide(null)} /> : null}
+    <div hidden={ride !== null}>
+    {needsPower && !devicesOpen && <p className="ride-start-message" role="alert">
+      Select a connected simulated power source in <a href="#devices">Devices</a> to start.
+    </p>}
+    {devicesOpen ? <DevicesPage session={devices} embedded />
+      : workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} onRide={startRide} />
       : <main><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
         <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
@@ -85,11 +107,19 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
       <section aria-label="Route preview"><h2>{selected.name}</h2>
         {replaySelected && preview?.replaySource ? <>
         {settings === undefined ? <p>Loading preferences…</p> : <ReplayPreparation key={selected.id}
-          source={preview.replaySource} entry={selected} library={library} settings={settings} />}
+          source={preview.replaySource} entry={selected} library={library} settings={settings}
+          onRide={blocks => {
+            const route = preview.segments[0];
+            const section = route && createRouteSection(route, 0, route.lengthM);
+            startRide({ name: selected.name, blocks, section: section?.ok ? section.value : null, profile: settings?.profile,
+              mode: settings?.preferences.replay.mode, difficultyPct: settings?.preferences.free.difficultyPct });
+          }} />}
         <a href={routeLink(selected.id, 'choose')}>Change ride type</a>
       </> : freeSelected && preview ? <>
           {settings === undefined ? <p>Loading preferences…</p> : <FreeRidePreparation key={selected.id}
-            segments={preview.segments} difficultyPct={settings?.preferences.free.difficultyPct} />}
+            segments={preview.segments} difficultyPct={settings?.preferences.free.difficultyPct}
+            onRide={plan => startRide({ ...plan, name: selected.name, blocks: null, profile: settings?.profile,
+              mode: settings?.preferences.free.mode })} />}
           <a href={routeLink(selected.id, 'choose')}>Change ride type</a>
           {' · '}<a href={routeLink(selected.id)}>Back to route</a>
         </> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
@@ -103,5 +133,6 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
         </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
       </section>
     </div></main>}
+    </div>
   </div>;
 }
