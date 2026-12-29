@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
 import type { RiderSettings } from '../domain/profile/rider-settings';
+import { FreeRidePreparation } from './FreeRidePreparation';
 import { ReplayPreparation } from './ReplayPreparation';
 import { WorkoutsPage } from './WorkoutsPage';
 import { RouteTrace } from './RouteTrace';
@@ -62,8 +63,8 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
 
   const totalM = preview?.segments.reduce((sum, segment) => sum + segment.lengthM, 0) ?? 0;
   const picking = page === 'choose';
-  const mode = page === 'free' && preview?.options.freeRide ? 'Free ride'
-    : page === 'replay' && preview?.options.replay ? 'Power replay' : null;
+  const replaySelected = page === 'replay' && preview?.options.replay;
+  const freeSelected = page === 'free' && preview?.options.freeRide;
   return <div className="route-library">
     <header><a className="brand" href="./">OtraVelo</a><nav aria-label="Library navigation">
       <a href="#routes" aria-current={workoutsOpen ? undefined : 'page'}>Routes</a>
@@ -82,19 +83,22 @@ export function RouteLibraryPage({ library }: { library: RouteLibrary }): ReactE
         {message && <p role="alert">{message}</p>}
       </aside>
       <section aria-label="Route preview"><h2>{selected.name}</h2>
-        {mode === 'Power replay' && preview?.replaySource ? <>
+        {replaySelected && preview?.replaySource ? <>
         {settings === undefined ? <p>Loading preferences…</p> : <ReplayPreparation key={selected.id}
           source={preview.replaySource} entry={selected} library={library} settings={settings} />}
         <a href={routeLink(selected.id, 'choose')}>Change ride type</a>
-      </> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
+      </> : freeSelected && preview ? <>
+          {settings === undefined ? <p>Loading preferences…</p> : <FreeRidePreparation key={selected.id}
+            segments={preview.segments} difficultyPct={settings?.preferences.free.difficultyPct} />}
+          <a href={routeLink(selected.id, 'choose')}>Change ride type</a>
+          {' · '}<a href={routeLink(selected.id)}>Back to route</a>
+        </> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
           <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>
           <span>Recorded power replay <strong>{preview.options.replay ? 'Available' : 'Unavailable'}</strong></span></div>
           {picking ? <><h3>Choose a ride type</h3><div className="ride-options">
             <button disabled={!preview.options.freeRide} onClick={() => { location.hash = routeLink(selected.id, 'free'); }}>Free ride</button>
             <button disabled={!preview.options.replay} onClick={() => { location.hash = routeLink(selected.id, 'replay'); }}>Power replay</button>
             <a href={routeLink(selected.id)}>Back to route</a></div></>
-          : mode ? <><h3>{mode} selected</h3><a href={routeLink(selected.id, 'choose')}>Change ride type</a>
-            {' · '}<a href={routeLink(selected.id)}>Back to route</a></>
           : <a className="primary" href={routeLink(selected.id, 'choose')}>Choose ride type</a>}
         </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
       </section>
