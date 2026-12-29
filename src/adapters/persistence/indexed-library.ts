@@ -51,7 +51,8 @@ function validContent(value: unknown): value is LibraryContent {
         && Number.isSafeInteger(selection.startMs) && nonnegative(selection.endMs)
         && Number.isSafeInteger(selection.endMs) && selection.endMs > selection.startMs
         && validVersion(selection.averagingMs) && nonnegative(selection.scalePct))) return false;
-      return value.type === 'replay' && validId(value.sourceId) && validId(value.routeId) && validVersion(value.routeVersion)
+      return value.type === 'replay' && validId(value.sourceId) && (('routeId' in value || 'routeVersion' in value)
+          ? validId(value.routeId) && validVersion(value.routeVersion) : selection !== undefined)
         && Array.isArray(value.blocks) && value.blocks.length > 0 && value.blocks.every(block =>
           object(block) && validDuration(block.durationMs)
           && (block.targetW === null || nonnegative(block.targetW)));
@@ -123,13 +124,10 @@ function repository(db: IDBDatabase): LibraryRepository {
         const source: unknown = await request(items.get(content.sourceId));
         if (!validItem(source) || source.kind !== 'source') return failure('missing-entry');
       }
-      if (content.kind === 'workout' && content.type === 'replay') {
+      if ('routeId' in content) {
         const route: unknown = await request(versions.get([content.routeId, content.routeVersion]));
-        if (!object(route) || !object(route.content)) return failure('missing-entry');
-        const importedRoute = content.selection && route.content.kind === 'source' && route.content.format === 'fit'
-          && content.routeId === content.sourceId;
-        const savedRoute = route.content.kind === 'route' && route.content.sourceId === content.sourceId;
-        if (!importedRoute && !savedRoute) return failure('missing-entry');
+        if (!object(route) || !object(route.content) || route.content.kind !== 'route'
+          || route.content.sourceId !== content.sourceId) return failure('missing-entry');
       }
       const item = { id, name: name.trim(), kind: content.kind, version: expectedVersion + 1 };
       await request(versions.add({ id, version: item.version, content }));

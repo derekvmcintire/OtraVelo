@@ -19,7 +19,9 @@ export type LibraryContent =
   | { readonly kind: 'route'; readonly sourceId: string; readonly points: readonly RoutePoint[] }
   | { readonly kind: 'workout'; readonly type: 'custom'; readonly intervals: readonly WorkoutInterval[] }
   | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string; readonly routeId: string;
-      readonly routeVersion: number; readonly selection?: ReplaySelection; readonly blocks: readonly ReplayBlock[] };
+      readonly routeVersion: number; readonly selection?: ReplaySelection; readonly blocks: readonly ReplayBlock[] }
+  | { readonly kind: 'workout'; readonly type: 'replay'; readonly sourceId: string;
+      readonly selection: ReplaySelection; readonly blocks: readonly ReplayBlock[] };
 
 export interface SavedSettings {
   readonly revision: number;

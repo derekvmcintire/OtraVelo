@@ -37,7 +37,7 @@ export function createRouteLibrary(repo: LibraryRepository, decode: DecodeCourse
       if (row.value.kind === 'workout') return { ok: false, error: { code: 'invalid-entry' } };
       const sourceId = row.value.kind === 'source' ? entry.id : row.value.sourceId;
       return repo.save(crypto.randomUUID(), name, 0, { kind: 'workout', type: 'replay', sourceId,
-        routeId: entry.id, routeVersion: entry.version ?? 1, selection, blocks });
+        ...(row.value.kind === 'route' && { routeId: entry.id, routeVersion: entry.version ?? 1 }), selection, blocks });
     },
     async list() {
       const items = await repo.list();
