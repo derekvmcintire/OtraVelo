@@ -8,7 +8,7 @@ import type { RideClock } from '../ports/clock';
 import type { RecordedActivity, RecordedRideSample, RecordedTimerEvent, RideSample } from '../ports/recorded-activity';
 import { prepareRideSession, transitionRideSession } from '../../domain/session/ride-session';
 import type { RideSession, RideSessionEvent } from '../../domain/session/ride-session';
-import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
+import { scaleReplayBlocks, workoutIntervalAt } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
 import type { TrainerCoordinator } from './trainer-coordinator';
 
@@ -38,12 +38,7 @@ export function createRideSessionController(
 
 export function plannedTargetAt(blocks: readonly ReplayBlock[], { workout }: RideSession): number | null {
   if (workout?.status !== 'active') return null;
-  let blockEndMs = 0;
-  for (const block of blocks) {
-    blockEndMs += block.durationMs;
-    if (workout.elapsedMs < blockEndMs) return block.targetW;
-  }
-  return null;
+  return workoutIntervalAt(blocks, workout.elapsedMs)?.targetW ?? null;
 }
 
 export function createReplayRideSessionController(

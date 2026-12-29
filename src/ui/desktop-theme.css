@@ -1,0 +1,13 @@
+:root {
+  --ov-surface: #131b21;
+  --ov-panel: #1e2932;
+  --ov-inset: #26333e;
+  --ov-text: #eff5fa;
+  --ov-muted: #c6d4df;
+  --ov-accent: #68cba0;
+  --ov-accent-text: #10251d;
+  --ov-chart-low: #6398be;
+  --ov-chart-high: #dea452;
+  --ov-danger: #ffaba4;
+  --ov-radius: .6rem;
+}

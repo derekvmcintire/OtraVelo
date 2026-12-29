@@ -3,7 +3,10 @@ import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
 import { routeSectionPoints } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
+import { firstPassTrace } from './route-trace-progress';
 import './ride-dashboard.css';
+import './desktop-theme.css';
+import { workoutIntervalAt } from '../domain/workout/replay-blocks';
 
 const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Terrain difficulty', resistance: 'Manual resistance' };
 const modeLabels = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
@@ -121,37 +124,45 @@ export function RideDashboard({ plan, ride, onEnd }: {
     return () => window.removeEventListener('keydown', shortcut);
   }, [ride]);
 
-  return <main className="ride-dashboard">
-    <div className="dashboard-heading"><div><h1>{plan.name}</h1>
+  const ridden = snapshot.routePosition && snapshot.sectionDistanceM !== null
+    ? firstPassTrace(terrain.points, snapshot.routePosition, snapshot.sectionDistanceM) : undefined;
+  const course = <section className="dashboard-panel"><h2>Course position</h2>
+    {snapshot.routePosition ? <div className="course-trace">
+      <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} ridden={ridden} />
+      {ridden && <p className="route-progress-key"><span>Ridden</span> · Upcoming</p>}
+    </div> : <p>GPS track unavailable for this ride.</p>}
+  </section>;
+  const elevation = <TerrainChart section={section} points={terrain.points} snapshot={snapshot}
+    imperial={imperial} zoom={zoom} setZoom={setZoom} />;
+  const workoutView = view === 'workout' && blocks !== null && session.workout !== null;
+  const interval = blocks && session.workout?.status === 'active' ? workoutIntervalAt(blocks, session.workout.elapsedMs) : null;
+  return <main className="ride-dashboard" data-view={workoutView ? 'workout' : 'terrain'}>
+    <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
       {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
-    <dl className="dashboard-metrics">
-      <div><dt>Ride time</dt><dd>{elapsed(session.activeElapsedMs)}</dd></div>
-      <div><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
+    <dl className="dashboard-metrics dashboard-live-metrics">
+      <div className="dashboard-primary-metric"><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
       {session.workout?.status === 'active' && !paused && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
       <div><dt>Distance</dt><dd>{reading(distanceM / (imperial ? 1_609.344 : 1_000), distanceUnit, 3)}</dd></div>
       <div><dt>Virtual speed</dt><dd>{reading(speedMps === null ? null : speedMps * (imperial ? 2.23694 : 3.6), imperial ? 'mph' : 'km/h', 1)}</dd></div>
       <div><dt>Cadence</dt><dd>{reading(readings.cadenceRpm, 'rpm')}</dd></div>
       <div><dt>Heart rate</dt><dd>{reading(readings.heartRateBpm, 'bpm')}</dd></div>
+      <div><dt>Course grade</dt><dd>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</dd></div>
+      <div><dt>Elevation</dt><dd>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</dd></div>
+      {workoutView && interval && <><div><dt>Interval remaining</dt><dd>{elapsed(interval.remainingMs)}</dd></div>
+        <div><dt>Next target</dt><dd>{interval.next ? reading(interval.next.targetW, 'W') : 'Final interval'}</dd></div></>}
     </dl>
-    <div className="dashboard-heading"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
+    <div className="dashboard-heading dashboard-mode"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
       {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
-    {view === 'workout' && blocks && session.workout ? <WorkoutChart blocks={blocks} workout={session.workout} />
-      : <><div className="terrain-panels">
-        <TerrainChart section={section} points={terrain.points} snapshot={snapshot} imperial={imperial} zoom={zoom} setZoom={setZoom} />
-        <section className="dashboard-panel"><h2>Course position</h2>
-          {snapshot.routePosition ? <div className="course-trace">
-            <RouteTrace segments={terrain.segments} rider={snapshot.routePosition} />
-          </div> : <p>GPS track unavailable for this ride.</p>}
-        </section>
-      </div>
-        <p>Course grade <strong>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</strong>
-          {' · '}Elevation <strong>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</strong></p></>}
+    <div className="dashboard-charts">
+      {course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}
+    </div>
     <section className="dashboard-controls" aria-label="Ride controls">
+      <div className="dashboard-elapsed">Ride time<strong>{elapsed(session.activeElapsedMs)}</strong></div>
       <button aria-keyshortcuts="Space" onClick={() => setSnapshot(ride.togglePause())}>{paused ? 'Resume' : 'Pause'}</button>
       <label>Control mode <select value={selectedMode} onChange={event => {
         const mode = availableModes.find(value => value === event.target.value);
