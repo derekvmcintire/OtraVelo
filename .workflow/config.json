@@ -3,7 +3,7 @@
   "provider": "github",
   "repository": "derekvmcintire/OtraVelo",
   "base": "main",
-  "backlog": "docs/implementation-backlog.md",
+  "backlog": "",
   "documents": [
     "AGENTS.md",
     "docs/engineering-standards.md"
@@ -37,5 +37,6 @@
       "build"
     ]
   ],
-  "allow_drafts": true
+  "allow_drafts": true,
+  "github_project": "https://github.com/users/derekvmcintire/projects/3"
 }
