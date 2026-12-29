@@ -82,8 +82,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     {valid && <WorkoutPowerProfile blocks={blocks} />}
     <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
-        <label>Duration (s)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 1000 : ''}
-          onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 1000 })} /></label>
+        <label>Duration (min)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 60_000 : ''}
+          onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 60_000 })} /></label>
         <label>Target<input type="number" min="0" step="any" value={Number.isFinite(row.target) ? row.target : ''}
           onChange={e => edit(index, { target: e.target.valueAsNumber })} /></label>
         <label>Target unit<select value={row.unit} onChange={e => edit(index, { unit: e.target.value === 'watts' ? 'watts' : 'percent-ftp' })}>
@@ -98,7 +98,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       {!validInterval(row) && <span role="alert">Enter a positive duration and a target of zero or more.</span>}
       </li>)}</ol>
       <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
-      <p>{valid ? (totalMs / 1000) + ' s total' : 'Enter at least one valid interval.'}
+      <p>{valid ? (totalMs / 60_000).toLocaleString(undefined, { maximumSignificantDigits: 6 }) + ' min total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>
       <button className="save-workout" disabled={!valid || !name.trim()} onClick={() => void save()}>Save workout</button>
       <output aria-live="polite">{message}</output></section></div>

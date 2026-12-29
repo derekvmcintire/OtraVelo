@@ -18,15 +18,15 @@ import './custom-setup.css';
 import { CourseSectionPicker } from './CourseSectionPicker';
 
 function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
-  const durationS = blocks.reduce((sum, block) => sum + block.durationMs, 0) / 1000;
+  const durationMin = blocks.reduce((sum, block) => sum + block.durationMs, 0) / 60_000;
   return <>
     <WorkoutPowerProfile blocks={blocks} />
-    <div className="course-stats"><span>Workout time <strong>{durationS} s</strong></span></div>
-    <details><summary>Planned targets</summary><ol>
+    <div className="course-stats"><span>Workout time <strong>{durationMin.toLocaleString(undefined, { maximumSignificantDigits: 6 })} min</strong></span></div>
+    <h3>Planned targets</h3><ol className="planned-targets" aria-label="Planned targets" tabIndex={0}>
       {blocks.map((block, index) => <li key={index}>
-        {block.durationMs / 1000} s · {block.targetW === null ? 'Power unavailable' : Math.round(block.targetW) + ' W'}
+        {(block.durationMs / 60_000).toLocaleString(undefined, { maximumSignificantDigits: 6 })} min · {block.targetW === null ? 'Power unavailable' : Math.round(block.targetW) + ' W'}
       </li>)}
-    </ol></details>
+    </ol>
   </>;
 }
 
