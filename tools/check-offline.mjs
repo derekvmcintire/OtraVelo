@@ -213,9 +213,9 @@ try {
     const markerTop = 'document.querySelector(".route-trace-rider")?.style.top';
     await page.waitFor(markerTop);
     const startTop = Number.parseFloat(await page.evaluate(markerTop));
-    await page.waitFor('!!document.querySelector(".terrain-panels svg")');
+    await page.waitFor('!!document.querySelector(".dashboard-charts svg")');
     await page.evaluate('window.advanceRide(1000)');
-    await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Ride time0:01")');
+    await page.waitFor('document.querySelector(".dashboard-elapsed")?.textContent.includes("Ride time0:01")');
     assert(Number.parseFloat(await page.evaluate(markerTop)) < startTop, 'Juniper Loop starts northbound');
     await page.screenshot('offline-ride');
 

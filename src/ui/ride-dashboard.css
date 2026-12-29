@@ -16,8 +16,6 @@
 .dashboard-trace { stroke: #146452; stroke-width: 3px; }
 .dashboard-cursor { stroke: #a4571a; stroke-width: 2px; }
 .dashboard-axis { display: flex; justify-content: space-between; margin-top: .35rem; }
-.terrain-panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; }
-.terrain-panels .course-trace { margin-top: .4rem; }
 .route-trace { position: relative; }
 .route-trace-rider {
   position: absolute;
@@ -28,7 +26,6 @@
   background: #e4bf64;
   transform: translate(-50%, -50%);
 }
-@media (max-width: 720px) { .terrain-panels { grid-template-columns: 1fr; gap: 0; } }
 
 .dashboard-controls {
   position: sticky;
@@ -48,3 +45,35 @@
 .dashboard-shortcuts { color: #52665b; font-size: .85rem; }
 .dashboard-controls .dashboard-end { margin-left: auto; }
 .dashboard-controls button:disabled { opacity: .55; }
+/* Both active ride views use the same named regions. */
+.route-library .ride-dashboard { color: var(--ov-text); background: var(--ov-surface); border-radius: var(--ov-radius); padding: .75rem; }
+.ride-dashboard { display: grid; gap: .5rem; grid-template-areas: "title" "mode" "metrics" "charts" "controls"; }
+.dashboard-title { grid-area: title; }
+.dashboard-mode { grid-area: mode; }
+.dashboard-charts { grid-area: charts; min-width: 0; display: flex; flex-direction: column; gap: .45rem; }
+.dashboard-live-metrics { grid-area: metrics; margin: 0; align-content: start; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .45rem; }
+.ride-dashboard .dashboard-controls { grid-area: controls; margin: 0; color: var(--ov-text); background: var(--ov-panel); border: 1px solid var(--ov-inset); z-index: 1; }
+.ride-dashboard .dashboard-elapsed strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ride-dashboard .dashboard-shortcuts, .ride-dashboard .dashboard-axis, .ride-dashboard .dashboard-metrics dt { color: var(--ov-muted); }
+.ride-dashboard .dashboard-metrics div, .ride-dashboard .dashboard-panel { background: var(--ov-panel); border: 0; color: var(--ov-text); padding: .45rem .75rem; margin: 0; min-width: 0; }
+.ride-dashboard .dashboard-primary-metric dd { color: var(--ov-accent); font-size: 1.8rem; }
+.ride-dashboard .dashboard-metrics dd { white-space: normal; overflow-wrap: anywhere; }
+.ride-dashboard .dashboard-panel h2 { font-size: 1rem; margin: 0; }
+.ride-dashboard .course-trace, .ride-dashboard .dashboard-panel svg { background: var(--ov-surface); }
+.ride-dashboard .course-trace canvas { filter: brightness(2.2); }
+.ride-dashboard .route-trace { width: min(100%, 740px); margin: auto; }
+.ride-dashboard .dashboard-trace { stroke: var(--ov-accent); }
+.ride-dashboard .dashboard-cursor { stroke: var(--ov-chart-high); }
+.ride-dashboard button, .ride-dashboard select { background: var(--ov-inset); color: var(--ov-text); border: 1px solid #536674; }
+.ride-dashboard [aria-pressed="true"] { background: var(--ov-accent); color: var(--ov-accent-text); }
+.ride-dashboard .dashboard-end { background: #613638; color: white; }
+.ride-dashboard :focus-visible { outline: 3px solid var(--ov-chart-high); outline-offset: 2px; }
+@media(min-width:960px) {
+  .ride-dashboard { grid-template-columns: minmax(0, 2.2fr) minmax(300px,1fr); grid-template-areas: "title mode" "charts metrics" "controls controls"; }
+  .route-library .ride-dashboard h1 { font-size: 1.4rem; }
+  .ride-dashboard .dashboard-heading { font-size: .85rem; }
+  .ride-dashboard .dashboard-panel svg { height: clamp(46px, 9vh, 80px); margin: .2rem 0; }
+  .ride-dashboard[data-view="workout"] .dashboard-panel svg { height: clamp(36px, 6vh, 64px); }
+  .ride-dashboard .route-trace { width: min(100%, 78vh); }
+  .ride-dashboard .dashboard-controls { padding: .5rem; }
+}

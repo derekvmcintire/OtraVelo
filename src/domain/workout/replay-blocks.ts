@@ -171,3 +171,16 @@ export function generateReplayBlocks(
   if (durationMs > 0) finishBlock();
   return { ok: true, value: blocks };
 }
+
+/** Resolve one workout interval using active workout time; boundaries belong to the next interval. */
+export function workoutIntervalAt(blocks: readonly ReplayBlock[], elapsedMs: number): {
+  readonly targetW: number | null; readonly remainingMs: number; readonly next: ReplayBlock | null;
+} | null {
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
+  let endMs = 0;
+  for (const [index, block] of blocks.entries()) {
+    endMs += block.durationMs;
+    if (elapsedMs < endMs) return { targetW: block.targetW, remainingMs: endMs - elapsedMs, next: blocks[index + 1] ?? null };
+  }
+  return null;
+}
