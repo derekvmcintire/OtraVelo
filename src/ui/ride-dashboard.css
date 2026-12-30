@@ -1,4 +1,4 @@
-.route-library .ride-dashboard { margin-block: .75rem; }
+.route-library main.ride-dashboard { max-width: none; margin: 0; }
 .route-library .ride-dashboard h1 { margin: 0; overflow-wrap: anywhere; }
 .dashboard-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
 .dashboard-heading p { margin: .4rem 0; }
@@ -60,7 +60,7 @@
 .ride-dashboard .dashboard-metrics dd { white-space: normal; overflow-wrap: anywhere; }
 .ride-dashboard .dashboard-panel h2 { font-size: 1rem; margin: 0; }
 .ride-dashboard .course-trace, .ride-dashboard .dashboard-panel svg { background: var(--ov-surface); }
-.ride-dashboard .route-trace { width: min(100%, 740px); margin: auto; }
+.ride-dashboard .route-trace { width: 100%; margin: auto; }
 .ride-dashboard .dashboard-trace { stroke: var(--ov-accent); }
 .ride-dashboard .dashboard-cursor { stroke: var(--ov-chart-high); }
 .ride-dashboard button, .ride-dashboard select { background: var(--ov-inset); color: var(--ov-text); border: 1px solid #536674; }
@@ -68,12 +68,17 @@
 .ride-dashboard .dashboard-end { background: #613638; color: white; }
 .ride-dashboard :focus-visible { outline: 3px solid var(--ov-chart-high); outline-offset: 2px; }
 @media(min-width:960px) {
-  .ride-dashboard { grid-template-columns: minmax(0, 2.2fr) minmax(300px,1fr); grid-template-areas: "title mode" "charts metrics" "controls controls"; }
+  .route-library:has(> .ride-dashboard) { display: flex; flex-direction: column; min-height: 100dvh; }
+  .ride-dashboard { flex: 1; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 2.2fr) minmax(300px,1fr); grid-template-areas: "title mode" "charts metrics" "controls controls"; }
   .route-library .ride-dashboard h1 { font-size: 1.4rem; }
   .ride-dashboard .dashboard-heading { font-size: .85rem; }
-  .ride-dashboard .dashboard-panel svg { height: clamp(46px, 9vh, 80px); margin: .2rem 0; }
-  .ride-dashboard[data-view="workout"] .dashboard-panel svg { height: clamp(36px, 6vh, 64px); }
-  .ride-dashboard .route-trace { width: min(100%, 78vh); }
+  .ride-dashboard .dashboard-panel svg { height: max(46px, 11dvh); margin: .2rem 0; }
+  .ride-dashboard[data-view="workout"] .dashboard-panel svg { height: max(36px, 7dvh); }
+  .dashboard-charts > .dashboard-panel:first-child { display: flex; flex-direction: column; flex: 1; }
+  .ride-dashboard .course-trace { flex: 1; display: flex; flex-direction: column; }
+  .ride-dashboard .course-trace .route-trace { flex: 1; min-height: 10rem; container-type: size; }
+  .ride-dashboard .route-projection { position: absolute; inset: 0; margin: auto;
+    width: min(100cqw, calc(100cqh * 740 / 255)); height: fit-content; }
   .ride-dashboard .dashboard-controls { padding: .5rem; }
 }
 
