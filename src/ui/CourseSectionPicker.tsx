@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { createRouteSection, routeSectionPoints, sectionElevationGain } from '../domain/route/route';
 import type { Route, RouteSection } from '../domain/route/route';
+import { CourseDistanceField } from './CourseDistanceField';
 import { RouteTrace } from './RouteTrace';
 
 function SectionBounds({ route, startLabel, onRide }: { route: Route; startLabel: string; onRide?: (section: RouteSection) => void }): ReactElement {
@@ -14,10 +15,8 @@ function SectionBounds({ route, startLabel, onRide }: { route: Route; startLabel
   return <>
     <div className="course-trace"><RouteTrace segments={trace} /></div>
     <div className="course-fields">
-      <label>Start distance (m)<input type="number" min="0" max={route.lengthM} step="any"
-        value={start} onChange={event => setStart(event.target.value)} /></label>
-      <label>End distance (m)<input type="number" min="0" max={route.lengthM} step="any"
-        value={end} onChange={event => setEnd(event.target.value)} /></label>
+      <CourseDistanceField label="Start" maxM={route.lengthM} value={start} onChange={setStart} />
+      <CourseDistanceField label="Finish" maxM={route.lengthM} value={end} onChange={setEnd} />
     </div>
     {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span>
       <span>Elevation gain <strong>{gainM === null ? 'Unavailable' : Math.round(gainM) + ' m'}</strong></span></div>
