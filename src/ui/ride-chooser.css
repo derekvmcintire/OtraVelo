@@ -1,15 +1,4 @@
-.library-layout:has(.ride-chooser) { grid-template-columns: 1fr; }
-.library-layout:has(.ride-chooser) aside { display: none; }
-.library-layout section:has(.ride-chooser) { background: #131b21; color: white; border: none; }
-.library-layout section:has(.ride-chooser) .course-trace { width: 40%; float: left; margin: 0 2rem 1rem 0; background: #1e2932; }
-.library-layout section:has(.ride-chooser) canvas { filter: brightness(2.2); }
-.library-layout section:has(.ride-chooser) .course-stats { color: #c1d1df; }
-.library-layout section:has(.ride-chooser) strong { color: white; font-size: 1.25rem; }
-.ride-chooser { clear: both; }
-.ride-chooser .ride-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem,100%),1fr)); gap: 1rem; margin-bottom: 1rem; align-items: stretch; }
-.ride-chooser .ride-options > div { display: flex; flex-direction: column; padding: 1rem; background: #1e2932; border-radius: .6rem; }
-.ride-chooser h4 { font-size: 1.2rem; margin: 0; }
-.ride-chooser p { color: #c1d1df; }
-.ride-chooser > a { color: #8fe0be; }
-.ride-chooser .ride-options :is(a,button:enabled) { background: #68cba0; color: #10251d; }
-.ride-chooser .ride-options :is(a,button) { text-align: center; margin-top: auto; border-radius: .4rem; padding: .65rem; font-weight: 700; }
+.library-layout:has(.route-configuration) { grid-template-columns: 1fr; }
+.library-layout:has(.route-configuration) > aside { display: none; }
+.route-configuration > label { display: block; margin-block: .75rem; font-weight: 600; }
+.route-configuration > label select { font: inherit; padding: .4rem .6rem; }
