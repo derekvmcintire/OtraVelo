@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { connectedSource } from '../application/devices/device-roles';
 import { roles } from '../application/ports/device-pairing';
 import type { PairingSession } from '../application/devices/pairing-session';
 import './devices.css';
@@ -57,9 +58,15 @@ export function DeviceControl({ session, open, onOpenChange }: {
     if (expanded) panel.current?.showModal();
     else panel.current?.close();
   }, [expanded]);
+  const warnings = roles.flatMap(role => {
+    if (status.selected[role] === null) return role === 'power' ? ['Select a power source'] : [];
+    return connectedSource(status, role, session.devices) ? [] : [roleNames[role] + ' disconnected'];
+  });
   return <>
-    <button className="device-toggle" aria-haspopup="dialog" aria-expanded={expanded}
-      onClick={() => setExpanded(true)}>Devices<span>{status.ready ? 'Power connected' : 'No power source'}</span></button>
+    <button className="device-toggle" data-attention={warnings.length > 0} aria-haspopup="dialog" aria-expanded={expanded}
+      onClick={() => setExpanded(true)}>Devices
+      {warnings.length > 0 && <b aria-hidden="true"> !</b>}
+      <span>{warnings.length ? warnings.join(' · ') : 'Power connected'}</span></button>
     <dialog className="device-panel" aria-label="Devices" ref={panel} onClose={() => setExpanded(false)}>
       <button className="close-devices" onClick={() => panel.current?.close()}>Close devices</button>
       {expanded && <DevicesPage session={session} embedded />}

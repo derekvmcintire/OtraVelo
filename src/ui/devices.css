@@ -17,6 +17,8 @@ body:has(.devices) { margin: 0; background: #f7f8f4; }
 @media (max-width: 680px) { .device-columns { grid-template-columns: 1fr; gap: 0; } }
 .device-toggle, .close-devices { padding: .4rem 1rem; font: inherit; border: 1px solid #88b6a8; border-radius: .5rem; background: #175c49; color: white; cursor: pointer; }
 .device-toggle span { display: block; font-size: .75rem; }
+.device-toggle[data-attention=true] { border: 2px solid #ffbf81; background: #582e1c; }
+.device-toggle[data-attention=true] span { font-size: .95rem; font-weight: 600; }
 .device-panel { width: min(960px, 90vw); max-height: 85vh; border: 0; border-radius: 1rem; background: #131b21; }
 .device-panel::backdrop { background: #102d28aa; }
 .close-devices { float: right; }
