@@ -5,6 +5,7 @@ import { prepareFreeRide } from '../application/ride/free-ride-preparation';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import { routeSectionPoints } from '../domain/route/route';
 import type { Route } from '../domain/route/route';
+import { CourseDistanceField } from './CourseDistanceField';
 import { RouteTrace } from './RouteTrace';
 import './free-ride-preparation.css';
 
@@ -25,14 +26,12 @@ function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
     <div className="course-trace"><RouteTrace segments={prepared.ok
       ? [{ points: routeSectionPoints(prepared.value.section) }] : [route]} /></div>
     <div className="free-ride-fields">
-      <label>Start distance (m)<input type="number" min="0" max={route.lengthM} step="any"
-        value={start} onChange={event => setStart(event.target.value)} /></label>
-      <label>End distance (m)<input type="number" min="0" max={route.lengthM} step="any"
-        value={end} onChange={event => setEnd(event.target.value)} /></label>
+      <CourseDistanceField label="Start" maxM={route.lengthM} value={start} onChange={setStart} />
+      <CourseDistanceField label="Finish" maxM={route.lengthM} value={end} onChange={setEnd} />
     </div></div>
     <div><h3>Ride setup</h3><p>No workout target. Ride at your own pace.</p>
     <div className="free-ride-fields">
-      <label>Terrain difficulty ({difficultyPct}%)<input type="range" min="0" max="100" step="any"
+      <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max="100" step="any"
         value={difficultyPct} onChange={event => onDifficultyChange(event.target.valueAsNumber)} /></label>
     </div>
     {prepared.ok ? <div className="course-stats" aria-live="polite">
@@ -42,7 +41,7 @@ function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
       <span>Starting course grade<strong>{gradeText(prepared.value.simulationGradeRatio)}</strong></span>
       <span>Starting trainer grade in Terrain mode<strong>{gradeText(prepared.value.trainerTarget?.gradeRatio ?? null)}</strong></span>
     </div> : <p role="alert">Select an end after the start within the course segment.</p>}
-    {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start free ride</button></div>}
+    {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start Ride</button></div>}
     </div>
   </div>;
 }

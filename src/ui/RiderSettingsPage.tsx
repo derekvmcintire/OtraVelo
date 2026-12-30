@@ -16,8 +16,9 @@ function modeField(name: string, label: string, initial: ControlMode, free = fal
   </select></label>;
 }
 
-export function RiderSettingsPage({ library, initial }: {
+export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
   library: LibraryRepository; initial: SavedSettings | null;
+  onBack?: () => void; onSaved?: (saved: SavedSettings) => void;
 }): ReactElement {
   const [revision, setRevision] = useState(initial?.revision ?? 0);
   const [busy, setBusy] = useState(false);
@@ -42,13 +43,13 @@ export function RiderSettingsPage({ library, initial }: {
     setBusy(true);
     const result = await library.saveSettings(settings, revision);
     setBusy(false);
-    if (result.ok) { setRevision(result.value.revision); setStatus('Settings saved.'); }
+    if (result.ok) { setRevision(result.value.revision); setStatus('Settings saved.'); onSaved?.(result.value); }
     else setStatus(result.error.code === 'version-conflict'
       ? 'Settings changed in another tab. Reload before saving.' : 'Could not save settings. Try again.');
   }
 
   return <main className="rider-settings">
-    <a href="./">← OtraVelo</a><h1>Rider settings</h1>
+    {onBack ? <button disabled={busy} onClick={onBack}>← Interval builder</button> : <a href="./">← OtraVelo</a>}<h1>Rider settings</h1>
     <form onSubmit={save}>
       <div><fieldset><legend>Rider profile</legend>
         <label>FTP (W, optional)<input name="ftp" type="number" step="any" defaultValue={profile?.ftpW ?? ''} /></label>
@@ -77,7 +78,7 @@ export function RiderSettingsPage({ library, initial }: {
         {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
       </fieldset>
       </div>
-      <div><button disabled={busy}>Save settings</button><output aria-live="polite">{status}</output></div>
+      <div><button disabled={busy}>{onSaved ? 'Save and return to workout' : 'Save settings'}</button><output aria-live="polite">{status}</output></div>
     </form>
     <LibraryBackup backup={library.backup} />
   </main>;

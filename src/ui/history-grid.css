@@ -1,13 +1,21 @@
 .history-order { float: right; }
 .history-order select { padding: .55rem; font: inherit; }
-.history-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+.history-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
 .history-grid ul, .history-grid section { margin: 0; padding: 1rem; background: #1e2932; color: #edf5fa; border-radius: .65rem; }
-.history-grid ul { max-height: 60vh; overflow-y: auto; }
-.history-grid li { padding: 1rem; border: 1px solid transparent; border-radius: .5rem; margin-bottom: .5rem; background: #26333e; }
+.history-grid ul { display: grid; align-content: start; gap: .75rem; list-style: none; max-height: 60vh; overflow-y: auto; }
+.history-grid li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem 1rem;
+  padding: 1rem; border: 1px solid #495b68; border-radius: .5rem; background: #26333e; }
 .history-grid li:has([aria-pressed=true]) { border-color: #68cba0; }
-.history-grid li > button { font: inherit; font-weight: bold; padding: .3rem; background: transparent; color: white; border: none; cursor: pointer; }
-.history-grid li span { color: #c1d1df; }
-.history-grid .ride-options a { color: #88eac0; }
+.history-grid li > button { justify-self: start; text-align: left; font: inherit; font-weight: bold; padding: .2rem 0; background: transparent; color: white; border: none; cursor: pointer; }
+.history-grid li span { grid-column: 1; color: #c1d1df; }
+.history-grid li .ride-options { grid-area: 1 / 2 / 3 / 3; }
+.history-grid li .ride-options :is(a,button) { padding: .65rem .85rem; border-radius: .4rem; font: inherit; font-weight: 600;
+  background: #68cba0; color: #10251d; text-decoration: none; }
+.history-grid li :focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .history-grid strong { display: block; font-size: 2rem; margin-bottom: 2rem; }
 .history-grid section a { display: block; background: #68cba0; color: #10251d; padding: .75rem; border-radius: .4rem; text-align: center; font-weight: 700; }
 @media(max-width:800px) { .history-grid { grid-template-columns: 1fr; } }
+@media(max-width: 520px) {
+  .history-grid li { grid-template-columns: minmax(0, 1fr); }
+  .history-grid li .ride-options { grid-area: auto; margin-top: .45rem; }
+}
