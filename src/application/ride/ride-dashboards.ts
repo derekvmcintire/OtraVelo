@@ -4,6 +4,8 @@ import type { ControlMode, RiderProfile } from '../../domain/profile/rider-setti
 import { createRouteCursor } from '../../domain/route/route-cursor';
 import type { RouteCursor } from '../../domain/route/route-cursor';
 import type { RouteSection } from '../../domain/route/route';
+import { createRideLaps } from '../../domain/session/ride-laps';
+import type { RideLaps } from '../../domain/session/ride-laps';
 import type { RideSession } from '../../domain/session/ride-session';
 import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
@@ -32,6 +34,7 @@ type Readings = Pick<RideSample, 'selectedPowerW' | 'cadenceRpm' | 'heartRateBpm
 
 export interface DashboardSnapshot {
   readonly session: RideSession;
+  readonly laps: RideLaps;
   readonly readings: Readings;
   readonly targetW: number | null;
   readonly speedMps: number | null;
@@ -74,6 +77,7 @@ export function createRideDashboards(
   let checkpointFailed = false;
   const cursor = plan.section && createRouteCursor(plan.section);
   let session = ride.dispatch({ type: 'start' });
+  const laps = createRideLaps();
   let readings = read();
   let speedMps: number | null = 0;
   let distanceM = 0;
@@ -103,7 +107,7 @@ export function createRideDashboards(
   function snapshot(): DashboardSnapshot {
     const position = cursor?.current();
     return {
-      session, readings, speedMps, distanceM, blocks, selectedMode,
+      session, laps: laps.snapshot(), readings, speedMps, distanceM, blocks, selectedMode,
       availableModes: availableModes(), adjustment: adjustment(), checkpointFailed,
       targetW: session.phase === 'active' ? plannedTargetAt(blocks ?? [], session) : null,
       sectionDistanceM: cursor?.sectionDistanceM() ?? null,
@@ -149,6 +153,7 @@ export function createRideDashboards(
     session = ride.dispatch({ type: 'tick' });
     // A suspended tab can advance the workout clock without extrapolating old telemetry.
     const elapsedMs = Math.min(session.activeElapsedMs - previous.activeElapsedMs, maxPhysicsStepMs);
+    laps.advance(session.activeElapsedMs, readings.selectedPowerW);
     readings = read();
     const motion = stepVirtualSpeed({ ...profile, speedMps: speedMps ?? 0, durationMs: elapsedMs,
       measuredPowerW: readings.selectedPowerW, gradeRatio: cursor?.current().gradeRatio ?? 0 });
@@ -158,6 +163,16 @@ export function createRideDashboards(
       cursor?.advance(motion.value.distanceM);
     }
     if (selectedMode === 'erg' && session.workout?.status === 'complete') selectedMode = 'uncontrolled';
+  }
+
+  function tick(): DashboardSnapshot {
+    if (session.phase === 'active') {
+      advanceMotion();
+      record();
+      void capture();
+      updateTrainer();
+    }
+    return snapshot();
   }
 
   record();
@@ -177,12 +192,11 @@ export function createRideDashboards(
       }
       return snapshot();
     },
-    tick() {
+    tick,
+    markLap() {
       if (session.phase === 'active') {
-        advanceMotion();
-        record();
-        void capture();
-        updateTrainer();
+        tick();
+        laps.finish(false);
       }
       return snapshot();
     },
@@ -191,6 +205,7 @@ export function createRideDashboards(
         advanceMotion();
         record();
         session = ride.dispatch({ type: 'pause' });
+        laps.advance(session.activeElapsedMs, readings.selectedPowerW);
       } else if (session.phase === 'paused') {
         session = ride.dispatch({ type: 'resume' });
         readings = read();
@@ -207,6 +222,8 @@ export function createRideDashboards(
         record();
       }
       session = ride.dispatch({ type: 'end' });
+      laps.advance(session.activeElapsedMs, readings.selectedPowerW);
+      laps.finish(true);
       finalSave = capture();
       return snapshot();
     },
@@ -250,6 +267,7 @@ export interface RideDashboards {
   reconcileTrainer(limits: TrainerLimits | null, releaseCurrent: boolean): DashboardSnapshot;
   end(): DashboardSnapshot;
   togglePause(): DashboardSnapshot;
+  markLap(): DashboardSnapshot;
   selectMode(mode: ControlMode): DashboardSnapshot;
   adjust(direction: -1 | 1): DashboardSnapshot;
   saveRecording(retry?: boolean): Promise<LibraryResult<RideCheckpoint | null>>;

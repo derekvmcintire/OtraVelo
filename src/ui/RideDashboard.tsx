@@ -97,7 +97,7 @@ export function RideDashboard({ plan, ride, onEnd }: {
     let previousWorkout = ride.snapshot().session.workout?.status;
     const timer = setInterval(() => {
       const next = ride.tick();
-      if (previousWorkout === 'active' && next.session.workout?.status === 'complete') setView('terrain');
+      if (previousWorkout === 'active' && next.session.workout?.status === 'complete') setView(current => current === 'workout' ? 'terrain' : current);
       previousWorkout = next.session.workout?.status;
       setSnapshot(next);
     }, 500);
@@ -137,7 +137,7 @@ export function RideDashboard({ plan, ride, onEnd }: {
     imperial={imperial} zoom={zoom} setZoom={setZoom} />;
   const workoutView = view === 'workout' && blocks !== null && session.workout !== null;
   const interval = blocks && session.workout?.status === 'active' ? workoutIntervalAt(blocks, session.workout.elapsedMs) : null;
-  return <main className="ride-dashboard" data-view={workoutView ? 'workout' : 'terrain'}>
+  return <main className="ride-dashboard" data-view={view}>
     <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
@@ -158,13 +158,22 @@ export function RideDashboard({ plan, ride, onEnd }: {
     <div className="dashboard-heading dashboard-mode"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
       {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
+      <button aria-pressed={view === 'laps'} onClick={() => setView('laps')}>Laps</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
     <div className="dashboard-charts">
-      {course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}
+      {view === 'laps' ? <section className="dashboard-panel"><h2>Lap metrics</h2>
+        {[snapshot.laps.current, snapshot.laps.previous].map((lap, index) => lap && <div key={lap.number}>
+          <h3>{index === 0 ? 'Current' : 'Last completed'} lap · {lap.number}</h3>
+          <dl className="dashboard-metrics"><div><dt>Active lap time</dt><dd>{elapsed(lap.durationMs)}</dd></div>
+            <div><dt>Average measured power</dt><dd>{reading(lap.averagePowerW, 'W')}</dd></div></dl>
+        </div>)}
+        {!snapshot.laps.previous && <p>No completed laps yet.</p>}
+      </section> : <>{course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}</>}
     </div>
     <section className="dashboard-controls" aria-label="Ride controls">
       <div className="dashboard-elapsed">Ride time<strong>{elapsed(session.activeElapsedMs)}</strong></div>
       <button aria-keyshortcuts="Space" onClick={() => setSnapshot(ride.togglePause())}>{paused ? 'Resume' : 'Pause'}</button>
+      <button disabled={paused} onClick={() => setSnapshot(ride.markLap())}>Lap</button>
       <label>Control mode <select value={selectedMode} onChange={event => {
         const mode = availableModes.find(value => value === event.target.value);
         if (mode) setSnapshot(ride.selectMode(mode));
