@@ -7,7 +7,7 @@ import type { RideHistory } from '../application/ride/ride-history';
 import { createRouteSection } from '../domain/route/route';
 import { DeviceControl } from './DevicesPage';
 import { RideDashboard } from './RideDashboard';
-import { RideHistoryPage, SavedRideSummary } from './RideHistoryPage';
+import { RideHistoryPage } from './RideHistoryPage';
 import { FinishedRideSummary } from './RideSummary';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
@@ -119,7 +119,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       Select a connected simulated power source in <button onClick={() => setDevicesOpen(true)}>Devices</button> to start.
     </p>}
     {workoutsOpen ? <WorkoutsPage library={library} entries={entries} settings={settings} workoutId={id} workoutPage={page} courseKey={courseKey} onRide={startRide} />
-      : historyOpen ? (id ? <SavedRideSummary key={id} encodedId={id} history={history} /> : <RideHistoryPage history={history} />)
+      : historyOpen ? <RideHistoryPage history={history} encodedId={id} />
       : <main className={page ? undefined : 'route-browser'}><h1>Route library</h1><div className="library-layout">
       <aside><h2>Routes</h2><ul>{entries.map(entry => <li key={entry.id}>
         <a href={routeLink(entry.id)} aria-current={selected.id === entry.id ? 'true' : undefined}>{entry.name}
