@@ -249,16 +249,16 @@ try {
     await page.waitFor('!!document.querySelector(\'[aria-label="Reconnect Smart trainer"]\')');
     await closeDevices(page);
     await page.evaluate(`(() => {
-      const input = document.querySelector('.free-ride-fields input[type=range]');
+      const input = document.querySelector('input[name=difficulty]');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '73');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    await page.waitFor('document.querySelector(".free-ride-fields").textContent.includes("73%")');
+    await page.waitFor('document.querySelector("input[name=difficulty]").closest("label").textContent.includes("73%")');
     await page.click('button', 'Start free ride');
     await page.click('.ride-start-message button', 'Devices');
     await page.waitFor('!!document.querySelector(".device-panel[open]")');
     await closeDevices(page);
-    assert(await page.evaluate('document.querySelector(".free-ride-fields input[type=range]")?.value === "73"'), 'Preserve the preparation form');
+    assert(await page.evaluate('document.querySelector("input[name=difficulty]")?.value === "73"'), 'Preserve the preparation form');
     await page.click('nav a', 'History');
     await page.waitFor('document.querySelectorAll(".ride-history li").length === 2');
 
