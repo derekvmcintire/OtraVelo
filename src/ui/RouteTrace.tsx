@@ -64,10 +64,10 @@ export function RouteTrace({ segments, rider, ridden }: {
 
   const position = rider && trace.offset(rider);
   return <div className="route-trace" role="img" aria-label={position ? (ridden ? 'Selected course with rider position, ridden first-pass prefix' : 'Selected course with rider position') : 'Course outline with start point'}>
-    <canvas ref={canvas} width={width} height={height} aria-hidden="true" />
+    <div className="route-projection"><canvas ref={canvas} width={width} height={height} aria-hidden="true" />
     {position && <span className="route-trace-rider" style={{
       left: trace.projectX(position.x) / width * 100 + '%',
       top: trace.projectY(position.y) / height * 100 + '%',
-    }} />}
+    }} />}</div>
   </div>;
 }
