@@ -154,7 +154,10 @@ export function FinishedRideSummary({ ride, name, history, onClose }: {
     ? <button onClick={() => void retry()}>Retry save</button>
     : <><button onClick={onClose}>Back to preparation</button>
       <a href={rideSummaryLink(save.sessionId)} onClick={onClose}>View in History</a></>;
+  const finalLap = ride.snapshot().laps.previous;
   return <RideSummary activity={activity} history={history} name={name} actions={actions}>
+    {finalLap && finalLap.number > 1 && <p>Final lap {finalLap.number} · {rideDuration(finalLap.durationMs)} active
+      {' · Average measured power '}{value(finalLap.averagePowerW, 0, ' W')}</p>}
     {save === 'saving' ? <p role="status">Saving ride…</p>
       : save === 'failed' ? <p role="alert">Could not save this ride. Keep this tab open and retry.</p>
       : <p role="status">Ride saved.</p>}

@@ -124,6 +124,8 @@ Additional hardware identifiers and Bluetooth credentials/permissions are not as
 
 Preserve planned targets separately from measured actual power. No activity record is created by merely importing an original ride unless it is classified as imported source data; the local history consists of sessions recorded by this app.
 
+During a ride, a manual lap closes at the current active time and the next lap begins at that boundary. Lap averages weight fresh measured power by covered active time, including zero watts. Ending the ride closes the final partial lap. Manual lap feedback is session-local.
+
 The recorder captures a UTC anchor at ride start and uses monotonic offsets for subsequent samples and timer events. FIT export uses the recording timeline at whole-second precision. It writes one virtual cycling lap and session, with separate elapsed and active timer totals at millisecond precision. Missing sensor readings remain missing, and planned targets stay in the session record. Export requires at least one recorded sample.
 
 ### Session lifecycle
