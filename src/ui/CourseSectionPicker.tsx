@@ -4,7 +4,7 @@ import { createRouteSection, routeSectionPoints, sectionElevationGain } from '..
 import type { Route, RouteSection } from '../domain/route/route';
 import { RouteTrace } from './RouteTrace';
 
-function SectionBounds({ route, onRide }: { route: Route; onRide?: (section: RouteSection) => void }): ReactElement {
+function SectionBounds({ route, startLabel, onRide }: { route: Route; startLabel: string; onRide?: (section: RouteSection) => void }): ReactElement {
   const [start, setStart] = useState('0');
   const [end, setEnd] = useState(String(route.lengthM));
   const section = createRouteSection(route, start === '' ? NaN : Number(start), end === '' ? NaN : Number(end));
@@ -22,12 +22,12 @@ function SectionBounds({ route, onRide }: { route: Route; onRide?: (section: Rou
     {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span>
       <span>Elevation gain <strong>{gainM === null ? 'Unavailable' : Math.round(gainM) + ' m'}</strong></span></div>
       : <p role="alert">Select an end after the start within the course segment.</p>}
-    {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>Start custom workout</button></div>}
+    {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>{startLabel}</button></div>}
   </>;
 }
 
-export function CourseSectionPicker({ segments, onRide }: {
-  segments: readonly Route[]; onRide?: (section: RouteSection) => void;
+export function CourseSectionPicker({ segments, startLabel = 'Start custom workout', onRide }: {
+  segments: readonly Route[]; startLabel?: string; onRide?: (section: RouteSection) => void;
 }): ReactElement {
   const [index, setIndex] = useState(0);
   if (!segments.length) return <p role="status">This course has no route geometry.</p>;
@@ -37,6 +37,6 @@ export function CourseSectionPicker({ segments, onRide }: {
         {segments.map((_, i) => <option key={i} value={i}>Segment {i + 1}</option>)}
       </select>
     </label></div>}
-    <SectionBounds key={index} route={segments[index]} onRide={onRide} />
+    <SectionBounds key={index} route={segments[index]} startLabel={startLabel} onRide={onRide} />
   </>;
 }

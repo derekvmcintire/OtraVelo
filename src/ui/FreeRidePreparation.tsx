@@ -42,7 +42,7 @@ function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
       <span>Starting course grade<strong>{gradeText(prepared.value.simulationGradeRatio)}</strong></span>
       <span>Starting trainer grade in Terrain mode<strong>{gradeText(prepared.value.trainerTarget?.gradeRatio ?? null)}</strong></span>
     </div> : <p role="alert">Select an end after the start within the course segment.</p>}
-    {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start free ride</button></div>}
+    {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start Ride</button></div>}
     </div>
   </div>;
 }

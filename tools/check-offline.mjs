@@ -201,9 +201,8 @@ try {
     await page.waitFor(`document.querySelector(".devices select")?.value === "trainer" && !!document.querySelector('[aria-label="Disconnect Smart trainer"]')`);
     await closeDevices(page);
     await page.click('nav a', 'Routes');
-    await page.click('a', 'Choose ride type');
-    await page.click('button', 'Free ride');
-    await page.click('button', 'Start free ride');
+    await page.click('a', 'Ride This Route');
+    await page.click('button', 'Start Ride');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Measured power185 W")');
     await page.screenshot('ride-devices-collapsed');
     await openDevices(page);
@@ -231,9 +230,8 @@ try {
     await closeDevices(page);
     await page.click('nav a', 'History');
     await page.click('.brand', 'OtraVelo');
-    await page.click('a', 'Choose ride type');
-    await page.click('button', 'Free ride');
-    await page.click('button', 'Start free ride');
+    await page.click('a', 'Ride This Route');
+    await page.click('button', 'Start Ride');
     await page.waitFor('document.querySelector(".dashboard-metrics")?.textContent.includes("Measured power185 W")'
       + ' || !!document.querySelector(".ride-start-message")');
     assert.equal(await page.evaluate('!!document.querySelector(".ride-start-message")'), false,
@@ -254,7 +252,7 @@ try {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
     await page.waitFor('document.querySelector(".free-ride-fields").textContent.includes("73%")');
-    await page.click('button', 'Start free ride');
+    await page.click('button', 'Start Ride');
     await page.click('.ride-start-message button', 'Devices');
     await page.waitFor('!!document.querySelector(".device-panel[open]")');
     await closeDevices(page);
@@ -305,9 +303,8 @@ try {
     await page.waitFor(importedCourse + ' && typeof window.advanceRide === "function"');
     await pairTrainerPower(page);
     await page.evaluate('location.hash = ' + JSON.stringify(importedRoute));
-    await page.click('a', 'Choose ride type');
-    await page.click('button', 'Free ride');
-    await page.click('button', 'Start free ride');
+    await page.click('a', 'Ride This Route');
+    await page.click('button', 'Start Ride');
     await page.waitFor('!!document.querySelector(".ride-dashboard .route-trace-rider")');
     await page.screenshot('offline-imported-course');
     await page.evaluate('window.advanceRide(1000)');
