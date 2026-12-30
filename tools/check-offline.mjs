@@ -238,11 +238,14 @@ try {
       + ' || !!document.querySelector(".ride-start-message")');
     assert.equal(await page.evaluate('!!document.querySelector(".ride-start-message")'), false,
       'Returning from History must allow another ride without pairing');
+    const preparationHash = await page.evaluate('location.hash');
     await page.screenshot('offline-second-ride');
     await page.evaluate('window.advanceRide(1000)');
     await page.click('button', 'End ride');
     await page.waitFor('document.querySelector("main [role=status]")?.textContent === "Ride saved."');
-    await page.click('button', 'Back to preparation');
+    await page.click('nav a', 'Routes');
+    await page.waitFor('location.hash === "#routes"');
+    await page.evaluate('location.hash = ' + JSON.stringify(preparationHash));
     await openDevices(page);
     await page.waitFor('document.querySelector(".devices select")?.value === "trainer"');
     await page.evaluate('document.querySelector(\'[aria-label="Disconnect Smart trainer"]\').click()');
@@ -253,7 +256,7 @@ try {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '73');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    await page.waitFor('document.querySelector(".free-ride-fields").textContent.includes("73%")');
+    await page.waitFor('document.querySelector(".free-ride-fields input[type=range]").closest("label").textContent.includes("73%")');
     await page.click('button', 'Start free ride');
     await page.click('.ride-start-message button', 'Devices');
     await page.waitFor('!!document.querySelector(".device-panel[open]")');
@@ -313,7 +316,6 @@ try {
     await page.evaluate('window.advanceRide(1000)');
     await page.click('button', 'End ride');
     await page.waitFor('document.querySelector("main [role=status]")?.textContent === "Ride saved."');
-    await page.click('button', 'Back to preparation');
     await page.click('nav a', 'Bluetooth diagnostics');
     await page.waitFor('Array.from(document.querySelectorAll("h2")).some(node => node.textContent === "Bluetooth diagnostics")');
   });
