@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { LibraryItem, LibraryRepository } from '../application/ports/library';
+import type { LibraryItem, LibraryRepository, SavedSettings } from '../application/ports/library';
 import { resolveIntervals, validInterval } from '../domain/workout/custom-intervals';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
+import { RiderSettingsPage } from './RiderSettingsPage';
 import './interval-builder.css';
 import { WorkoutPowerProfile } from './WorkoutPowerProfile';
 
@@ -16,6 +17,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   const [name, setName] = useState('');
   const [rows, setRows] = useState<readonly WorkoutInterval[]>([firstInterval]);
   const [ftpW, setFtpW] = useState(initialFtpW);
+  const [editingProfile, setEditingProfile] = useState<SavedSettings | null>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -70,35 +72,50 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     setItems(previous => [...previous.filter(item => item.id !== result.value.id), result.value]);
     setMessage('Workout saved.');
   }
+  async function openProfile(): Promise<void> {
+    setBusy(true);
+    const result = await library.loadSettings();
+    setBusy(false);
+    if (result.ok) setEditingProfile(result.value);
+    else setMessage('Could not open rider settings. Try again.');
+  }
+  if (editingProfile !== undefined) return <RiderSettingsPage library={library} initial={editingProfile}
+    onBack={() => setEditingProfile(undefined)} onSaved={saved => {
+      setFtpW(saved.settings.profile.ftpW);
+      setEditingProfile(undefined);
+    }} />;
   return <main className="interval-builder"><a href="./#workouts">← Workouts</a><h1>Interval builder</h1>
     <fieldset disabled={busy}><div className="workout-fields">
       <label>Open workout<select value={current?.id ?? ''} onChange={e => void open(e.target.value)}>
         <option value="">New workout</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <label>Workout name<input value={name} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
-      <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong></span>
+      <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong>
+        {ftpW === null && <> <button onClick={() => void openProfile()}>Set FTP</button> to enable % FTP targets.</>}
+      </span>
     </div>
     <h2>Power profile</h2>
     {valid && <WorkoutPowerProfile blocks={blocks} />}
     <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
-        <label>Duration (s)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 1000 : ''}
-          onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 1000 })} /></label>
+        <label>Duration (min)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 60_000 : ''}
+          onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 60_000 })} /></label>
         <label>Target<input type="number" min="0" step="any" value={Number.isFinite(row.target) ? row.target : ''}
           onChange={e => edit(index, { target: e.target.valueAsNumber })} /></label>
         <label>Target unit<select value={row.unit} onChange={e => edit(index, { unit: e.target.value === 'watts' ? 'watts' : 'percent-ftp' })}>
-          <option value="watts">Watts</option><option value="percent-ftp">% FTP</option></select></label>
-        <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W' : '—'}</strong>
+          <option value="watts">Watts</option><option value="percent-ftp" disabled={ftpW === null}>% FTP</option></select></label>
+        <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W'
+          : row.unit === 'percent-ftp' && ftpW === null ? 'FTP required' : '—'}</strong>
       </div><div className="row-actions">
         <button disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
         <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
-        <button onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
+        <button disabled={ftpW === null && row.unit === 'percent-ftp'} onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
         <button onClick={() => changeRows(rows.filter((_, i) => i !== index))}>Delete</button>
       </div>
       {!validInterval(row) && <span role="alert">Enter a positive duration and a target of zero or more.</span>}
       </li>)}</ol>
       <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
-      <p>{valid ? (totalMs / 1000) + ' s total' : 'Enter at least one valid interval.'}
+      <p>{valid ? (totalMs / 60_000).toLocaleString(undefined, { maximumSignificantDigits: 6 }) + ' min total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>
       <button className="save-workout" disabled={!valid || !name.trim()} onClick={() => void save()}>Save workout</button>
       <output aria-live="polite">{message}</output></section></div>
