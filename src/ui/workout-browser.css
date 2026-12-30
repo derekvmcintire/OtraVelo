@@ -8,3 +8,4 @@
 .workout-browser .library-layout li small { color: #a5dcca; }
 .workout-browser .library-layout .primary { display: block; background: var(--ov-accent); color: var(--ov-accent-text); text-align: center; font-weight: 700; }
 @media(max-width: 800px) { .workout-browser .library-layout { grid-template-columns: 1fr; } }
+.workout-browser .planned-targets { max-height: 10rem; overflow-y: auto; }

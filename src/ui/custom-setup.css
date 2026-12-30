@@ -6,6 +6,5 @@
 .custom-setup .course-stats strong { color: var(--ov-text); }
 .custom-setup .course-trace { margin-top: .6rem; background: var(--ov-surface); }
 .custom-setup canvas { filter: brightness(2.2); }
-.custom-setup details { max-height: 10rem; overflow: auto; }
 .custom-setup .ride-options button { width: 100%; background: var(--ov-accent); color: var(--ov-accent-text); font-weight: bold; }
 @media(max-width:800px) { .custom-setup { grid-template-columns: 1fr; } }

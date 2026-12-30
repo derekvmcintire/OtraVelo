@@ -129,8 +129,8 @@ export function RideSummary({ activity, history, name, recovered, actions, child
   </main>;
 }
 
-export function FinishedRideSummary({ ride, name, history, onClose }: {
-  ride: RideDashboards; name: string; history: RideHistory; onClose: () => void;
+export function FinishedRideSummary({ ride, name, history, onSaved, onClose }: {
+  ride: RideDashboards; name: string; history: RideHistory; onSaved: (saved: boolean) => void; onClose: () => void;
 }): ReactElement {
   const [save, setSave] = useState<RideCheckpoint | 'saving' | 'failed'>('saving');
   const activity = ride.getRecordedActivity();
@@ -138,22 +138,25 @@ export function FinishedRideSummary({ ride, name, history, onClose }: {
   useEffect(() => {
     let mounted = true;
     void ride.saveRecording().then(result => {
-      if (mounted) setSave(result.ok && result.value ? result.value : 'failed');
+      if (mounted) {
+        setSave(result.ok && result.value ? result.value : 'failed');
+        onSaved(result.ok && !!result.value);
+      }
     });
     return () => { mounted = false; };
-  }, [ride]);
+  }, [ride, onSaved]);
 
   async function retry(): Promise<void> {
     setSave('saving');
     const result = await ride.saveRecording(true);
     setSave(result.ok && result.value ? result.value : 'failed');
+    onSaved(result.ok && !!result.value);
   }
 
-  if (!activity) return <main><p role="alert">The ride recording is unavailable.</p><button onClick={onClose}>Back to preparation</button></main>;
+  if (!activity) return <main><p role="alert">The ride recording is unavailable.</p><button onClick={onClose}>Dismiss</button></main>;
   const actions = save === 'saving' ? null : save === 'failed'
     ? <button onClick={() => void retry()}>Retry save</button>
-    : <><button onClick={onClose}>Back to preparation</button>
-      <a href={rideSummaryLink(save.sessionId)} onClick={onClose}>View in History</a></>;
+    : <a href={rideSummaryLink(save.sessionId)} onClick={onClose}>View in History</a>;
   return <RideSummary activity={activity} history={history} name={name} actions={actions}>
     {save === 'saving' ? <p role="status">Saving ride…</p>
       : save === 'failed' ? <p role="alert">Could not save this ride. Keep this tab open and retry.</p>
