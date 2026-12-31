@@ -3,15 +3,21 @@ import type { LibraryRepository, LibraryResult, SavedSettings } from '../applica
 type SettingsRead = LibraryResult<SavedSettings | null>;
 
 export function createSettingsReader(load: LibraryRepository['loadSettings']): {
-  refresh(): Promise<SettingsRead | undefined>;
+  refresh(purpose?: 'preview' | 'launch'): Promise<SettingsRead | undefined>;
+  cancelLaunch(): void;
   cancel(): void;
 } {
   let generation = 0;
+  let launchRequest = 0;
   return {
-    async refresh() {
+    async refresh(purpose = 'preview') {
       const request = ++generation;
+      if (purpose === 'launch') launchRequest = request;
       const result = await load();
       return request === generation ? result : undefined;
+    },
+    cancelLaunch() {
+      if (launchRequest === generation) generation++;
     },
     cancel() { generation++; },
   };

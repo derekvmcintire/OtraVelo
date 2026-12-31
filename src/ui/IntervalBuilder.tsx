@@ -1,5 +1,5 @@
 import { createSettingsReader } from './settings-reader';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryItem, LibraryRepository, SavedSettings } from '../application/ports/library';
 import { resolveIntervals, validInterval } from '../domain/workout/custom-intervals';
@@ -17,13 +17,15 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   const [current, setCurrent] = useState<LibraryItem | null>(null);
   const [name, setName] = useState('');
   const [rows, setRows] = useState<readonly WorkoutInterval[]>([firstInterval]);
-  const reader = useMemo(() => createSettingsReader(library.loadSettings), [library]);
+  const cancelRefresh = useRef<() => void>(undefined);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [ftpW, setFtpW] = useState(initialFtpW);
   const [editingProfile, setEditingProfile] = useState<SavedSettings | null>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    const reader = createSettingsReader(library.loadSettings);
+    cancelRefresh.current = reader.cancel;
     function refresh(): void {
       void reader.refresh().then(result => {
         if (!result) return;
@@ -34,7 +36,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     }
     window.addEventListener('focus', refresh);
     return () => { reader.cancel(); window.removeEventListener('focus', refresh); };
-  }, [reader]);
+  }, [library]);
   const valid = rows.length > 0 && rows.every(validInterval);
   const blocks = resolveIntervals(rows, ftpW);
   const totalMs = rows.reduce((sum, row) => sum + row.durationMs, 0);
@@ -84,7 +86,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   }
   if (editingProfile !== undefined) return <RiderSettingsPage library={library} initial={editingProfile}
     onBack={() => setEditingProfile(undefined)} onSaved={saved => {
-      reader.cancel();
+      cancelRefresh.current?.();
       setRefreshFailed(false);
       setFtpW(saved.settings.profile.ftpW);
       setEditingProfile(undefined);

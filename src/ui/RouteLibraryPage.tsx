@@ -90,8 +90,8 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       : 'The import could not be saved. Try again.');
   }
 
-  const refresh = useCallback(async () => {
-    const result = await reader.refresh();
+  const refresh = useCallback(async (purpose: 'preview' | 'launch' = 'preview') => {
+    const result = await reader.refresh(purpose);
     if (!result) return undefined;
     setSettingsError(!result.ok);
     if (!result.ok) return undefined;
@@ -113,7 +113,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   }, [reader, refresh, ride, hash]);
 
   async function startRide(plan: DashboardPlan): Promise<void> {
-    const latest = await refresh();
+    const latest = await refresh('launch');
     if (latest === undefined || location.hash !== hash) return;
     // A backup restore can also replace settings with the same revision.
     if (latest?.revision !== saved?.revision || JSON.stringify(latest) !== JSON.stringify(saved)) {
@@ -147,7 +147,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
         ride.session.end();
         setRide({ ...ride, ended: true });
       }} />)}
-    <div hidden={ride !== null}>
+    <div hidden={ride !== null} onChangeCapture={reader.cancelLaunch}>
     {settingsError && <p role="alert" className="ride-start-message">Could not refresh rider settings. Check them before starting.
       {' '}<button onClick={() => void refresh()}>Retry</button></p>}
     {!historyOpen && !settingsError && (page === 'prepare' || configuring) && settings !== undefined &&

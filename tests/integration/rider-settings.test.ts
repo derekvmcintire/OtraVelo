@@ -103,3 +103,24 @@ it('ignores superseded reads, preserves failure and cancels pending refreshes', 
   expect(await pending).toBeUndefined();
   db.close();
 });
+
+it('cancels a delayed launch when replay scale changes without cancelling a preview refresh', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await db.saveSettings(settings, 0));
+  const reader = createSettingsReader(db.loadSettings);
+  const launch = vi.fn();
+  async function start(scalePct: number) {
+    const result = await reader.refresh('launch');
+    if (result?.ok) launch(scalePct);
+  }
+  const pending = start(100);
+  reader.cancelLaunch();
+  await pending;
+  expect(launch).not.toHaveBeenCalled();
+  const preview = reader.refresh();
+  reader.cancelLaunch();
+  expect(await preview).toMatchObject({ ok: true });
+  await start(80);
+  expect(launch).toHaveBeenCalledExactlyOnceWith(80);
+  db.close();
+});
