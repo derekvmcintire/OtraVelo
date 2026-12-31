@@ -38,5 +38,6 @@
     ]
   ],
   "allow_drafts": true,
+  "allow_ready_prs": true,
   "github_project": "https://github.com/users/derekvmcintire/projects/3"
 }
