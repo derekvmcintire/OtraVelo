@@ -1,8 +1,8 @@
-import { maxCustomIntervals, maxIntervalMs, maxWorkoutMs } from '../domain/workout/workout-limits';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryItem, LibraryRepository, SavedSettings } from '../application/ports/library';
 import { resolveIntervals, validInterval, validIntervals } from '../domain/workout/custom-intervals';
+import { maxCustomIntervals, maxIntervalMs, maxWorkoutMs } from '../domain/workout/workout-limits';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
 import { RiderSettingsPage } from './RiderSettingsPage';
 import './interval-builder.css';

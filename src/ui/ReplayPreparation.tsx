@@ -1,4 +1,3 @@
-import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs } from '../domain/workout/workout-limits';
 import './replay-layout.css';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -7,6 +6,7 @@ import { previewReplayMetrics } from '../application/workout/replay-preview';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { generateReplayBlocks, scaleReplayBlocks } from '../domain/workout/replay-blocks';
+import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs, withinReplayLimits } from '../domain/workout/workout-limits';
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
 import { RouteTrace } from './RouteTrace';
@@ -66,7 +66,10 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
       <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       <label>Power scale (%)<input type="number" min="0" step="any" value={scale} onChange={e => setScale(e.target.value)} /></label>
     </div>
-    {preview ? <><small>Planned power · 0–{preview.peak.toFixed(0)} W</small><svg role="img" aria-label="Planned power over workout time" viewBox="0 0 600 80">
+    {!withinReplayLimits(endMs - startMs, averagingMs) && averagingMs > 0 && endMs > startMs
+      ? <p role="alert">Choose up to {maxWorkoutMs / 3600000} hours with an averaging time up to {maxIntervalMs / 3600000} hours.
+        Increase averaging or shorten the window to stay within {maxReplayBlocks} blocks.</p>
+      : preview ? <><small>Planned power · 0–{preview.peak.toFixed(0)} W</small><svg role="img" aria-label="Planned power over workout time" viewBox="0 0 600 80">
       <path d={preview.path} fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       <div className="course-stats">
         <span>Workout time<strong>{preview.durationMs / 1000} s</strong></span>
@@ -74,9 +77,7 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
         <span>Normalized power<strong>{preview.metrics.normalizedPowerW?.toFixed(0) ?? '—'} W</strong></span>
         <span>IF<strong>{preview.metrics.intensityFactor?.toFixed(2) ?? '—'}</strong></span>
         <span>TSS<strong>{preview.metrics.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
-      </div></> : <p role="alert">Choose up to {maxWorkoutMs / 3600000} hours with recorded power and a nonnegative scale.
-      Use a positive averaging time up to {maxIntervalMs / 3600000} hours. Increase averaging or shorten the window
-      to keep the replay within {maxReplayBlocks} blocks.</p>}
+      </div></> : <p role="alert">Choose a valid source window with recorded power, a positive averaging time and a nonnegative scale.</p>}
     {preview && <div className="ride-options"><button onClick={() => onRide(preview.blocks)}>Start Ride</button></div>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>
