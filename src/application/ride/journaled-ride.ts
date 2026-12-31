@@ -29,9 +29,12 @@ export function journalRide<Sample extends Omit<RideSample, 'plannedTargetW'>>(
     const baseSamples = sampleCount, baseEvents = eventCount;
     const slice = ride.getRecordingSince(baseSamples, baseEvents);
     if (!slice) return pending;
-    lastScheduledMs = clock.nowMs();
+    const scheduledMs = clock.nowMs();
+    const paused = phase === 'paused';
+    // A paused snapshot stays fixed. Only a failed write should make it due again.
+    lastScheduledMs = paused ? Infinity : scheduledMs;
     const complete = phase === 'finalizing';
-    pending = writes.then(async () => {
+    const attempt: typeof pending = writes.then(async () => {
       if (durable?.status === 'completed') return { ok: true, value: durable };
       const delta: RecordedActivity = { ...slice, samples: slice.samples.slice(sampleCount - baseSamples),
         timerEvents: slice.timerEvents.slice(eventCount - baseEvents) };
@@ -39,9 +42,12 @@ export function journalRide<Sample extends Omit<RideSample, 'plannedTargetW'>>(
       if (result.ok) {
         durable = result.value;
         sampleCount += delta.samples.length; eventCount += delta.timerEvents.length;
-      } else lastScheduledMs = -Infinity;
+      } else if (pending === attempt) {
+        lastScheduledMs = paused ? scheduledMs : -Infinity;
+      }
       return result;
     });
+    pending = attempt;
     writes = pending.then(() => undefined);
     return pending;
   }
