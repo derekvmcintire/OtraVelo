@@ -56,3 +56,14 @@ it('allows trainer pairing after a power-only start without enabling control aut
   devices.assign('trainer', smartTrainer);
   expect(ride.snapshot()).toMatchObject({ selectedMode: 'uncontrolled', confirmedMode: 'uncontrolled', availableModes: ['uncontrolled', 'manual'] });
 });
+
+it('does not launch a plan with a target shorter than the display cadence', () => {
+  const clock = createManualClock();
+  const devices = createPairingSession(simulatedDevices, clock, sampleSimulatedDevices);
+  devices.connect(simulatedDevices[0], true);
+  const trainer = createTrainerCoordinator({ sendCommand() { throw new Error('Unexpected command'); } },
+    clock, devices.snapshot().limits, 1000, 'timing');
+  const blocks = [{ durationMs: 600, targetW: 120 }, { durationMs: 300, targetW: 330 }, { durationMs: 600, targetW: 150 }];
+  expect(createPairedRide({ name: 'Short', section: null, mode: 'erg', blocks }, clock, devices, trainer)).toBeNull();
+  expect(trainer.state().error).toBeNull();
+});

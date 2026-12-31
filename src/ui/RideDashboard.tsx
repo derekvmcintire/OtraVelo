@@ -1,3 +1,4 @@
+import { dashboardTickMs } from '../application/ride/ride-dashboards';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan, DashboardSnapshot, RideDashboards } from '../application/ride/ride-dashboards';
@@ -100,7 +101,7 @@ export function RideDashboard({ plan, ride, onEnd }: {
       if (previousWorkout === 'active' && next.session.workout?.status === 'complete') setView(current => current === 'workout' ? 'terrain' : current);
       previousWorkout = next.session.workout?.status;
       setSnapshot(next);
-    }, 500);
+    }, dashboardTickMs);
     return () => clearInterval(timer);
   }, [ride]);
 

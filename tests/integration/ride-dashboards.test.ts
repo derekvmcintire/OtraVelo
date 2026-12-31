@@ -161,3 +161,41 @@ it('offers workout intensity with a power meter only and excludes unavailable tr
   expect(ride.selectMode('manual')).toMatchObject({ availableModes: ['uncontrolled'], selectedMode: 'uncontrolled' });
   expect(ride.adjust(-1)).toMatchObject({ targetW: 95, adjustment: { kind: 'intensity', valuePct: 95 } });
 });
+
+it('uses only the current target after a pause and delayed tick, releasing at completion', () => {
+  const clock = createManualClock();
+  const commands: number[] = [];
+  const trainer = createTrainerCoordinator({ sendCommand(commandId, target) {
+    commands.push(target.mode === 'erg' ? target.powerW : 0);
+    trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
+  } }, clock, { powerW: [0, 500] }, 1000, 'delayed');
+  const ride = createRideDashboards({ name: 'Supported', mode: 'erg', section: null,
+    blocks: [{ durationMs: 30000, targetW: 120 }, { durationMs: 500, targetW: 330 }, { durationMs: 90000, targetW: 150 }] },
+  clock, () => ({ selectedPowerW: 185, cadenceRpm: null, heartRateBpm: null }), trainer);
+  clock.advanceBy(29999);
+  ride.togglePause();
+  clock.advanceBy(10000);
+  expect(ride.tick().session.activeElapsedMs).toBe(29999);
+  expect(ride.togglePause().targetW).toBe(120);
+  clock.advanceBy(501);
+  expect(ride.tick().targetW).toBe(150);
+  clock.advanceBy(89999);
+  expect(ride.tick().targetW).toBe(150);
+  clock.advanceBy(1);
+  expect(ride.tick().confirmedMode).toBe('uncontrolled');
+  expect(commands).toEqual([120, 0, 120, 150, 0]);
+});
+
+it('runs the minimum interval at the exact boundary between half and one-and-a-half minute efforts', () => {
+  const clock = createManualClock();
+  const blocks = [0.5 * 60000, 500, 1.5 * 60000].map((durationMs, i) => ({ durationMs, targetW: [120, 330, 150][i] }));
+  const ride = createRideDashboards({ name: 'Boundary', section: null, blocks }, clock,
+    () => ({ selectedPowerW: 185, cadenceRpm: null, heartRateBpm: null }));
+  for (const block of blocks) {
+    clock.advanceBy(block.durationMs - 1);
+    expect(ride.tick().targetW).toBe(block.targetW);
+    clock.advanceBy(1);
+    expect(ride.tick().targetW).not.toBe(block.targetW);
+  }
+  expect(ride.snapshot().session.workout?.status).toBe('complete');
+});
