@@ -41,6 +41,29 @@ export function scaleReplayBlocks(blocks: readonly ReplayBlock[], scalePct: numb
   }));
 }
 
+export function scaleRemainingBlocks(
+  plan: readonly ReplayBlock[], current: readonly ReplayBlock[], elapsedMs: number, scalePct: number,
+): ReplayBlock[] {
+  const result: ReplayBlock[] = [];
+  let endMs = 0;
+  for (const block of current) {
+    if (endMs >= elapsedMs) break;
+    const durationMs = Math.min(block.durationMs, elapsedMs - endMs);
+    result.push({ ...block, durationMs });
+    endMs += durationMs;
+  }
+  // Start again from the original targets so repeated changes never compound.
+  endMs = 0;
+  for (const block of scaleReplayBlocks(plan, scalePct)) {
+    const startMs = endMs;
+    endMs += block.durationMs;
+    if (endMs > elapsedMs) {
+      result.push(startMs >= elapsedMs ? block : { ...block, durationMs: endMs - elapsedMs });
+    }
+  }
+  return result;
+}
+
 type ReplayResult =
   | { readonly ok: true; readonly value: readonly ReplayBlock[] }
   | { readonly ok: false; readonly error: { readonly code: 'invalid-replay-timing' | 'invalid-block-duration' } };

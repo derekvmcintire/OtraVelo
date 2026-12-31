@@ -7,7 +7,7 @@ import type { RouteSection } from '../../domain/route/route';
 import { createRideLaps } from '../../domain/session/ride-laps';
 import type { RideLaps } from '../../domain/session/ride-laps';
 import type { RideSession } from '../../domain/session/ride-session';
-import { scaleReplayBlocks } from '../../domain/workout/replay-blocks';
+import { scaleRemainingBlocks } from '../../domain/workout/replay-blocks';
 import type { ReplayBlock } from '../../domain/workout/replay-blocks';
 import type { LibraryResult } from '../ports/library-result';
 import type { RideCheckpoint, RideJournal } from '../ports/ride-journal';
@@ -250,7 +250,7 @@ export function createRideDashboards(
       switch (active.kind) {
         case 'intensity':
           intensityPct = nextPct;
-          blocks = scaleReplayBlocks(plan.blocks ?? [], intensityPct);
+          blocks = scaleRemainingBlocks(plan.blocks ?? [], blocks ?? [], session.activeElapsedMs, intensityPct);
           break;
         case 'difficulty': difficultyPct = Math.min(100, nextPct); break;
         case 'resistance': resistancePct = Math.min(100, nextPct); break;
