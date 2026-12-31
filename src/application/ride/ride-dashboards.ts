@@ -120,7 +120,7 @@ export function createRideDashboards(
 
   function record(): void {
     ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(blocks ?? [], session),
-      routePosition: cursor?.current() });
+      cumulativeDistanceM: distanceM, routePosition: cursor?.current() });
   }
 
   function capture(): Promise<LibraryResult<RideCheckpoint | null>> | undefined {

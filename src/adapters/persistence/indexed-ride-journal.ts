@@ -19,6 +19,7 @@ export function validCheckpoint(value: unknown): value is RideCheckpoint {
 function sample(value: unknown): value is RecordedRideSample {
   return object(value) && finite(value.wallOffsetMs) && value.wallOffsetMs >= 0 && finite(value.activeOffsetMs)
     && value.activeOffsetMs >= 0 && value.activeOffsetMs <= value.wallOffsetMs && finite(value.observedAtMs)
+    && (value.cumulativeDistanceM === undefined || (finite(value.cumulativeDistanceM) && value.cumulativeDistanceM >= 0))
     && nullable(value.selectedPowerW) && nullable(value.plannedTargetW) && nullable(value.cadenceRpm) && nullable(value.heartRateBpm);
 }
 function event(value: unknown): value is RecordedTimerEvent {

@@ -1,3 +1,4 @@
+import { recordedDistanceM } from '../ports/recorded-activity';
 import type { LibraryResult } from '../ports/library-result';
 import type { RecordedActivity } from '../ports/recorded-activity';
 import type { RideJournal } from '../ports/ride-journal';
@@ -36,7 +37,7 @@ export interface RideSummaryMetrics extends ReturnType<typeof summarizeRecordedP
 export function summarizeRide(activity: RecordedActivity): RideSummaryMetrics {
   let distanceM: number | null = null;
   for (const sample of activity.samples) {
-    if (sample.routePosition) distanceM = sample.routePosition.cumulativeDistanceM;
+    distanceM = recordedDistanceM(sample) ?? distanceM;
   }
   return {
     ...summarizeRecordedPower(activity),
