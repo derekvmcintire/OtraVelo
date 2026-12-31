@@ -1,3 +1,20 @@
+import type { RideCheckpoint } from '../application/ports/ride-journal';
+
+export function historyOrder(rows: readonly RideCheckpoint[], oldest: boolean): readonly RideCheckpoint[] {
+  if (!oldest || rows.length < 2) return rows;
+  // Walk timestamp groups backwards, keeping the service order within each tie.
+  const ordered: RideCheckpoint[] = [];
+  let end = rows.length;
+  while (end > 0) {
+    let start = end - 1;
+    const time = rows[start].timing.startedAtUtcMs;
+    while (start > 0 && rows[start - 1].timing.startedAtUtcMs === time) start--;
+    for (let i = start; i < end; i++) ordered.push(rows[i]);
+    end = start;
+  }
+  return ordered;
+}
+
 export function rideDuration(durationMs: number): string {
   const seconds = Math.floor(durationMs / 1_000);
   const minutes = Math.floor(seconds / 60);
