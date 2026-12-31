@@ -40,19 +40,22 @@ export function protectRideJournal(journal: RideJournal, locks: LockManager | un
       if (!locks) return journal;
       let release: () => void = () => undefined;
       const untilSaved = new Promise<void>(resolve => { release = resolve; });
-      const acquired = new Promise<boolean>(resolve => {
-        void locks.request(libraryLock, { mode: 'shared' }, () =>
-          locks.request(lockName(sessionId), async () => {
-            resolve(true);
-            await untilSaved;
-          })).catch(() => resolve(false));
-      });
+      let ready!: (ok: boolean) => void;
+      const acquired = new Promise<boolean>(resolve => { ready = resolve; });
+      const released = locks.request(libraryLock, { mode: 'shared' }, () =>
+        locks.request(lockName(sessionId), async () => {
+          ready(true);
+          await untilSaved;
+        })).catch(() => ready(false));
       return {
         ...journal,
         async append(id, revision, delta, complete) {
           if (!await acquired) return { ok: false, error: { code: 'storage-failed' } };
           const result = await journal.append(id, revision, delta, complete);
-          if (result.ok && complete) release();
+          if (result.ok && complete) {
+            release();
+            await released;
+          }
           return result;
         },
       };
