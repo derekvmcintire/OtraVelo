@@ -282,9 +282,9 @@ export interface RideDashboards {
 /** Wire the simulated pairing state to a single ride coordinator. */
 export function createPairedRide(plan: DashboardPlan, clock: RideClock, devices: PairingSession,
   trainer: TrainerCoordinator, recording?: { sessionId: string; journal: RideJournal }): RideDashboards | null {
-  const initial = devices.snapshot();
-  if (!initial.ready) return null;
-  let trainerId = connectedSource(initial, 'trainer', devices.devices);
+  if (!devices.snapshot().ready) return null;
+  const activeTrainer = () => connectedSource(devices.snapshot(), 'trainer', devices.devices);
+  let trainerId = activeTrainer();
   const ride = createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer, recording);
   const unsubscribe = devices.subscribe(() => {
     const state = devices.snapshot();
