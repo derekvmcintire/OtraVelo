@@ -63,6 +63,12 @@ export function createReplayRideSessionController(
   };
 }
 
+// Quantize absolute readings once. Binary fractions keep tick sums and timestamp
+// differences exact at sub-microsecond resolution for the lifetime of a ride.
+function recordingTimeMs(clock: RideClock): number {
+  return Math.round(clock.nowMs() * 1024) / 1024;
+}
+
 function createRecordingController<Sample extends RideObservation>(
   clock: RideClock,
   workoutDurationMs: number | null,
@@ -72,14 +78,14 @@ function createRecordingController<Sample extends RideObservation>(
 ): RideSessionController<Sample> {
   const snapshot = profile && { ...profile, ...bikePhysicsPresets[profile.bikeType], presetVersion: bikePhysicsPresetVersion };
   let session = prepareRideSession(workoutDurationMs);
-  let lastEventMs = clock.nowMs();
+  let lastEventMs = recordingTimeMs(clock);
   let start: Pick<RecordedActivity, 'startedAtMs' | 'startedAtUtcMs'> | null = null;
   let recordedActivity: RecordedActivity | null = null;
   const samples: RecordedRideSample[] = [];
   const timerEvents: RecordedTimerEvent[] = [];
 
   function dispatch(event: RideSessionEvent): RideSession {
-    const nowMs = clock.nowMs();
+    const nowMs = recordingTimeMs(clock);
     const next = transitionRideSession(session, event, nowMs - lastEventMs);
     if (session.phase === 'preparing' && next.phase === 'active') {
       start = { startedAtMs: nowMs, startedAtUtcMs: clock.nowUtcMs() };
