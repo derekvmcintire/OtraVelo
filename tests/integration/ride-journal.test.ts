@@ -90,3 +90,62 @@ it('adds journal stores to a v2 library without losing the existing original fil
   expect(source.kind === 'source' && await source.bytes.text()).toBe('original');
   db.close();
 });
+
+it('checkpoints and reopens a minute of fractional ticks in order after repeated saves', async () => {
+  const name = crypto.randomUUID();
+  const db = value(await openIndexedLibrary(name));
+  const clock = createManualClock();
+  clock.advanceBy(3001.3);
+  const ride = journalRide('fractional', clock, createRideSessionController(clock, null), db.journal);
+  value(await ride.dispatch({ type: 'start' }));
+  const times: number[] = [];
+  for (let i = 1; i <= 119; i++) {
+    const atMs = (30013 + 5000 * i + i % 7) / 10;
+    times.push(atMs);
+    clock.advanceBy(atMs - clock.nowMs());
+    value(await ride.recordSample(observation(atMs)));
+  }
+  expect(value(await db.journal.read('fractional')).activity.samples.length).toBeGreaterThan(100);
+  clock.advanceBy(63001.3 - clock.nowMs());
+  const saved = value(await ride.dispatch({ type: 'end' }));
+  expect(value(await ride.dispatch({ type: 'end' }))).toEqual(saved);
+  db.close();
+
+  const reopened = value(await openIndexedLibrary(name));
+  expect(value(await reopened.journal.list())).toEqual([saved]);
+  const { activity } = value(await reopened.journal.read('fractional'));
+  expect(activity.activeDurationMs).toBe(60_000);
+  expect(activity.endedAtMs - activity.startedAtMs).toBe(60_000);
+  expect(activity.samples.map(sample => sample.observedAtMs)).toEqual(times);
+  activity.samples.forEach((sample, i) => {
+    expect(sample.activeOffsetMs).toBe(sample.wallOffsetMs);
+    expect(sample.wallOffsetMs).toBeCloseTo(times[i] - 3001.3, 2);
+  });
+  expect(activity.timerEvents).toEqual([
+    { type: 'start', sampleCount: 0, wallOffsetMs: 0 },
+    { type: 'stop', sampleCount: 119, wallOffsetMs: 60_000 },
+  ]);
+  reopened.close();
+});
+
+it('excludes a fractional pause and rejects a full second of excess active time', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  const clock = createManualClock();
+  clock.advanceBy(3001.3);
+  const ride = journalRide('paused', clock, createRideSessionController(clock, null), db.journal);
+  value(await ride.dispatch({ type: 'start' }));
+  clock.advanceBy(500.2);
+  value(await ride.dispatch({ type: 'pause' }));
+  clock.advanceBy(1000.5);
+  value(await ride.dispatch({ type: 'resume' }));
+  clock.advanceBy(499.8);
+  value(await ride.recordSample(observation(clock.nowMs())));
+  value(await ride.dispatch({ type: 'end' }));
+  const { activity } = value(await db.journal.read('paused'));
+  expect(activity.activeDurationMs).toBeCloseTo(1000, 2);
+  expect(activity.samples[0].activeOffsetMs).toBe(activity.activeDurationMs);
+  expect(activity.samples[0].wallOffsetMs).toBeCloseTo(2000.5, 2);
+  const invalid = { ...activity, activeDurationMs: activity.endedAtMs - activity.startedAtMs + 1000 };
+  expect(await db.journal.append('invalid', 0, invalid, true)).toMatchObject({ error: { code: 'invalid-entry' } });
+  db.close();
+});
