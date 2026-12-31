@@ -161,3 +161,42 @@ it('offers workout intensity with a power meter only and excludes unavailable tr
   expect(ride.selectMode('manual')).toMatchObject({ availableModes: ['uncontrolled'], selectedMode: 'uncontrolled' });
   expect(ride.adjust(-1)).toMatchObject({ targetW: 95, adjustment: { kind: 'intensity', valuePct: 95 } });
 });
+
+it('changes only the remaining workout and keeps chart, trainer and recorded targets aligned', () => {
+  const clock = createManualClock();
+  const trainer = createTrainerCoordinator({ sendCommand(commandId) {
+    trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
+  } }, clock, { powerW: [0, 500] }, 500, 'intensity');
+  const blocks = [150, 200, 0, null].map(targetW => ({ durationMs: 2000, targetW }));
+  const ride = createRideDashboards({ name: 'Intensity', section: null, blocks, mode: 'erg' }, clock,
+    () => ({ selectedPowerW: 185, cadenceRpm: null, heartRateBpm: null }), trainer);
+  clock.advanceBy(2000);
+  expect(ride.tick().targetW).toBe(200);
+  clock.advanceBy(1000);
+  const adjusted = ride.adjust(1);
+  expect(adjusted.targetW).toBe(210);
+  expect(trainer.state().requested).toEqual({ mode: 'erg', powerW: 210 });
+  expect(adjusted.blocks).toEqual([blocks[0], { durationMs: 1000, targetW: 200 },
+    { durationMs: 1000, targetW: 210 }, blocks[2], blocks[3]]);
+  clock.advanceBy(500);
+  ride.togglePause();
+  clock.advanceBy(5000);
+  ride.adjust(1);
+  const reset = ride.adjust(-1);
+  expect(reset.session.activeElapsedMs).toBe(3500);
+  const original = ride.adjust(-1);
+  expect(original.blocks).toEqual([blocks[0], { durationMs: 1000, targetW: 200 },
+    { durationMs: 500, targetW: 210 }, { durationMs: 500, targetW: 200 }, blocks[2], blocks[3]]);
+  expect(original.session.workout?.durationMs).toBe(8000);
+  expect(ride.togglePause().targetW).toBe(200);
+  clock.advanceBy(500);
+  expect(ride.tick().targetW).toBe(0);
+  clock.advanceBy(2000);
+  expect(ride.tick().targetW).toBeNull();
+  ride.end();
+  const samples = ride.getRecordedActivity()!.samples;
+  expect(samples.map(s => s.plannedTargetW)).toEqual([150, 200, 210, 210, 200, 0, null, null]);
+  expect(samples[2].activeOffsetMs).toBe(3000);
+  expect(samples.every(s => s.selectedPowerW === 185)).toBe(true);
+  expect(blocks.map(b => b.targetW)).toEqual([150, 200, 0, null]);
+});
