@@ -1,5 +1,7 @@
 import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
-import { validRiderSettings } from '../../domain/profile/rider-settings';
+import type { RecordedActivity } from '../../application/ports/recorded-activity';
+import type { RideCheckpoint } from '../../application/ports/ride-journal';
+import { validRiderProfile, validRiderSettings } from '../../domain/profile/rider-settings';
 import { validCheckpoint, validChunk } from './indexed-ride-journal';
 import { request, transact } from './indexed-transaction';
 import { withRestoreLock } from './ride-journal-locks';
@@ -76,23 +78,76 @@ function decodeLibrary(data: Snapshot, valid: Validators): boolean {
   data.versions = decoded;
   return data.settings.length <= 1 && data.settings.every(row => object(row) && revision(row.revision) && validRiderSettings(row.settings));
 }
+
+// Older rides summed fractional clock deltas. Allow a nanosecond of arithmetic drift.
+const timingToleranceMs = 1e-6;
+type Chunk = Pick<RecordedActivity, 'samples' | 'timerEvents'>;
+
+function validPosition(position: unknown): boolean {
+  return object(position) && typeof position.latitudeDeg === 'number' && Math.abs(position.latitudeDeg) <= 90
+    && typeof position.longitudeDeg === 'number' && Math.abs(position.longitudeDeg) <= 180
+    && (position.elevationM === null || Number.isFinite(position.elevationM))
+    && (position.gradeRatio === null || Number.isFinite(position.gradeRatio))
+    && typeof position.cumulativeDistanceM === 'number' && Number.isFinite(position.cumulativeDistanceM)
+    && position.cumulativeDistanceM >= 0 && (position.direction === 'forward' || position.direction === 'reverse');
+}
+
+function validTimeline(ride: RideCheckpoint, chunks: Chunk[]): boolean {
+  const { startedAtMs, endedAtMs, startedAtUtcMs, activeDurationMs, profileSnapshot: profile } = ride.timing;
+  if (!Number.isFinite(new Date(startedAtUtcMs).getTime())) return false;
+  if (profile !== undefined && (!validRiderProfile(profile)
+    || !revision(profile.presetVersion) || !Number.isFinite(profile.dragAreaM2) || profile.dragAreaM2 <= 0
+    || !Number.isFinite(profile.rollingResistanceRatio) || profile.rollingResistanceRatio <= 0)) return false;
+  const elapsedMs = endedAtMs - startedAtMs;
+  const samples = chunks.flatMap(chunk => chunk.samples);
+  const events = chunks.flatMap(chunk => chunk.timerEvents);
+  if (events[0]?.type !== 'start' || events[0].wallOffsetMs !== 0) return false;
+  // Recovery closes an unfinished timer at the last durable checkpoint.
+  if (events.at(-1)?.type === 'start' && ride.status !== 'completed') {
+    events.push({ type: 'stop', wallOffsetMs: elapsedMs, sampleCount: samples.length });
+  }
+  let count = 0, wallMs = 0, activeMs = 0;
+  for (let i = 0; i < events.length; i += 2) {
+    const start = events[i], stop = events[i + 1];
+    if (start.type !== 'start' || start.sampleCount !== count || start.wallOffsetMs < wallMs
+      || stop?.type !== 'stop' || stop.sampleCount < count || stop.sampleCount > samples.length
+      || stop.wallOffsetMs < start.wallOffsetMs || stop.wallOffsetMs > elapsedMs) return false;
+    wallMs = start.wallOffsetMs;
+    for (; count < stop.sampleCount; count++) {
+      const sample = samples[count];
+      if (sample.wallOffsetMs < wallMs || sample.wallOffsetMs > stop.wallOffsetMs
+        || sample.activeOffsetMs > activeDurationMs || sample.activeOffsetMs < (samples[count - 1]?.activeOffsetMs ?? 0)
+        || Math.abs(sample.activeOffsetMs - (activeMs + sample.wallOffsetMs - start.wallOffsetMs)) > timingToleranceMs
+        || (sample.routePosition !== undefined && !validPosition(sample.routePosition))) return false;
+      wallMs = sample.wallOffsetMs;
+    }
+    activeMs += stop.wallOffsetMs - start.wallOffsetMs;
+    wallMs = stop.wallOffsetMs;
+  }
+  return count === samples.length && Math.abs(activeDurationMs - activeMs) <= timingToleranceMs;
+}
+
 function validHistory(data: Snapshot): boolean {
   if (!data.rides.every(validCheckpoint)) return false;
   const rides = new Map(data.rides.map(ride => [ride.sessionId, ride]));
   if (rides.size !== data.rides.length) return false;
-  const chunks = new Map<string, Set<number>>();
+  const chunks = new Map<string, Map<number, Chunk>>();
   for (const row of data.rideChunks) {
     if (!object(row)) return false;
     const { sessionId, revision: chunkRevision } = row;
     if (typeof sessionId !== 'string' || !revision(chunkRevision) || !validChunk(row)) return false;
     const ride = rides.get(sessionId);
     if (!ride || chunkRevision > ride.revision) return false;
-    const revisions = chunks.get(sessionId) ?? new Set<number>();
+    const revisions = chunks.get(sessionId) ?? new Map<number, Chunk>();
     if (revisions.has(chunkRevision)) return false;
-    revisions.add(chunkRevision);
+    revisions.set(chunkRevision, row);
     chunks.set(sessionId, revisions);
   }
-  return data.rides.every(ride => chunks.get(ride.sessionId)?.size === ride.revision);
+  return data.rides.every(ride => {
+    const revisions = chunks.get(ride.sessionId);
+    return revisions?.size === ride.revision
+      && validTimeline(ride, Array.from({ length: ride.revision }, (_, i) => revisions.get(i + 1)!));
+  });
 }
 
 export function indexedBackup(db: IDBDatabase, valid: Validators): LibraryRepository['backup'] {

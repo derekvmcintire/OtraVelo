@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it, vi } from 'vitest';
+import { encodeFitActivity } from '../../src/adapters/fit/encode-fit-activity';
+import { summarizeRide } from '../../src/application/ride/ride-history';
 import { openIndexedLibrary } from '../../src/adapters/persistence/indexed-library';
 import type { LibraryResult } from '../../src/application/ports/library';
 import { defaultPreferences } from '../../src/domain/profile/rider-settings';
@@ -50,6 +52,64 @@ it('reopens every original, definition revision, ride and rider setting in a cle
   expect(value(await restored.loadSettings())).toEqual(value(await from.loadSettings()));
   for (const id of ['completed', 'interrupted', 'recovered']) expect(value(await restored.journal.read(id))).toEqual(value(await from.journal.read(id)));
   from.close(); restored.close();
+});
+
+it('checks sample and timer order across revisions before replacing any store', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await db.save('keep', 'My workout', 0, plan));
+  const timing = { startedAtMs: 0, endedAtMs: 1500, startedAtUtcMs: Date.UTC(2025, 0, 1), activeDurationMs: 1000 };
+  const sample = (activeOffsetMs: number, wallOffsetMs: number) => ({
+    activeOffsetMs, wallOffsetMs, observedAtMs: wallOffsetMs, selectedPowerW: 100, cadenceRpm: null,
+    plannedTargetW: null, heartRateBpm: null,
+  });
+  const first = { sessionId: 'ride', revision: 1, samples: [sample(0, 0), sample(450, 450)],
+    timerEvents: [{ type: 'start', wallOffsetMs: 0, sampleCount: 0 }, { type: 'stop', wallOffsetMs: 500, sampleCount: 2 }] };
+  const last = { sessionId: 'ride', revision: 2, samples: [sample(900, 1400)],
+    timerEvents: [{ type: 'start', wallOffsetMs: 1000, sampleCount: 2 }, { type: 'stop', wallOffsetMs: 1500, sampleCount: 3 }] };
+  async function backup(chunk: unknown, status = 'completed', extra = {}): Promise<Blob> {
+    const data = JSON.stringify({ items: [], settings: [], versions: [], rideChunks: [chunk, first],
+      rides: [{ sessionId: 'ride', revision: 2, status, timing: { ...timing, ...extra } }] });
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+    const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    return new Blob([JSON.stringify({ format: 'otravelo-library', version: 1, data, sha256 })]);
+  }
+  const [start, stop] = last.timerEvents;
+  const position = { ...route.points[0], gradeRatio: null, cumulativeDistanceM: 5, direction: 'forward' };
+  const profile = { bikeType: 'tt', units: 'metric', ftpW: 250, riderMassKg: 70, bikeMassKg: 8,
+    presetVersion: 1, dragAreaM2: 0.25, rollingResistanceRatio: 0.004 };
+  const clear = vi.spyOn(IDBObjectStore.prototype, 'clear');
+  try {
+    for (const file of [
+      backup({ ...last, samples: [sample(400, 1400)] }),
+      backup({ ...last, samples: [sample(900, 1501)] }),
+      backup({ ...last, samples: [sample(1001, 1400)] }),
+      backup({ ...last, timerEvents: [{ ...start, sampleCount: 1 }, stop] }),
+      backup({ ...last, timerEvents: [start, { ...stop, sampleCount: 4 }] }),
+      backup({ ...last, timerEvents: [start, { ...stop, wallOffsetMs: 1300 }] }),
+      backup({ ...last, timerEvents: [start] }),
+      backup({ ...last, samples: [{ ...last.samples[0], routePosition: { ...position, latitudeDeg: 91 } }] }),
+      backup(last, 'completed', { startedAtUtcMs: 1e20 }),
+      backup(last, 'completed', { startedAtUtcMs: -1e20 }),
+      backup(last, 'completed', { profileSnapshot: { ...profile, riderMassKg: -1 } }),
+    ]) expect(await db.backup.restoreFile(await file)).toMatchObject({ error: { code: 'invalid-entry' } });
+    expect(clear).not.toHaveBeenCalled();
+    expect(value(await db.read('keep'))).toEqual(plan);
+  } finally { clear.mockRestore(); }
+  const located = { ...last, samples: [{ ...last.samples[0], routePosition: position }] };
+  value(await db.backup.restoreFile(await backup(located, 'completed', { profileSnapshot: profile })));
+  expect(summarizeRide(value(await db.journal.read('ride')).activity).distanceM).toBe(5);
+  for (const status of ['completed', 'recording', 'recovered']) {
+    const chunk = status === 'completed' ? last : { ...last, timerEvents: [start] };
+    value(await db.backup.restoreFile(await backup(chunk, status)));
+    value(await db.backup.restoreFile(value(await db.backup.exportFile())));
+    if (status === 'recording') value(await db.journal.recover('ride', 2));
+    const { activity } = value(await db.journal.read('ride'));
+    expect(activity.samples).toEqual([...first.samples, ...last.samples]);
+    expect(activity.timerEvents).toEqual([...first.timerEvents, start, stop]);
+    expect(summarizeRide(activity).activeDurationMs).toBe(1000);
+    expect(encodeFitActivity(activity).ok).toBe(true);
+  }
+  db.close();
 });
 
 it('rejects corruption, unsupported versions and inconsistent references before writing, and rolls back write failure', async () => {

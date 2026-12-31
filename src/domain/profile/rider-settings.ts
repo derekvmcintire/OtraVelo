@@ -44,14 +44,18 @@ function mode(value: unknown): value is ControlMode {
   return value === 'uncontrolled' || value === 'erg' || value === 'terrain' || value === 'manual';
 }
 
-export function validRiderSettings(value: unknown): value is RiderSettings {
-  if (!object(value) || !object(value.profile) || !object(value.preferences)) return false;
-  const { profile, preferences: { replay, custom, free } } = value;
+export function validRiderProfile(profile: unknown): profile is RiderProfile {
+  if (!object(profile)) return false;
   return (profile.ftpW === null || positive(profile.ftpW))
     && positive(profile.riderMassKg) && positive(profile.bikeMassKg)
     && typeof profile.bikeType === 'string' && Object.hasOwn(bikePhysicsPresets, profile.bikeType)
-    && (profile.units === 'metric' || profile.units === 'imperial')
-    && object(replay) && nonnegative(replay.scalePct) && positive(replay.averagingMs)
+    && (profile.units === 'metric' || profile.units === 'imperial');
+}
+
+export function validRiderSettings(value: unknown): value is RiderSettings {
+  if (!object(value) || !validRiderProfile(value.profile) || !object(value.preferences)) return false;
+  const { replay, custom, free } = value.preferences;
+  return object(replay) && nonnegative(replay.scalePct) && positive(replay.averagingMs)
     && Number.isSafeInteger(replay.averagingMs) && mode(replay.mode)
     && object(custom) && nonnegative(custom.scalePct) && mode(custom.mode)
     && object(free) && nonnegative(free.difficultyPct) && free.difficultyPct <= 100
