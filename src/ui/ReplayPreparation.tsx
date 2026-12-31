@@ -19,8 +19,10 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
   const initial = settings?.preferences.replay ?? defaultPreferences.replay;
   const [start, setStart] = useState('0');
   const [end, setEnd] = useState(String(spanMs / 1000));
-  const [averaging, setAveraging] = useState(String(initial.averagingMs / 1000));
-  const [scale, setScale] = useState(String(initial.scalePct));
+  const [draftAveraging, setAveraging] = useState<string>();
+  const [draftScale, setScale] = useState<string>();
+  const averaging = draftAveraging ?? String(initial.averagingMs / 1000);
+  const scale = draftScale ?? String(initial.scalePct);
   const [name, setName] = useState(entry.name + ' replay');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
