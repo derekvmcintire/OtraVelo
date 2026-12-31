@@ -1,3 +1,4 @@
+import { WorkoutStart } from './WorkoutStart';
 import './workout-browser.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -108,19 +109,19 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
       <p>FIT source {source ? <a href={'#routes/' + encodeURIComponent(sourceId)}>{source.name}</a> : 'unavailable'}</p>
       <WorkoutTargets blocks={blocks} />
       {courseError && <p role="alert">Could not reopen the replay course.</p>}
-      <div className="ride-options"><button disabled={settings === undefined || !replaySection || !blocks.length}
+      <WorkoutStart blocks={blocks}><div className="ride-options"><button disabled={settings === undefined || !replaySection || !blocks.length}
         onClick={() => { if (replaySection) onRide({ name: item.name, blocks, section: replaySection.section,
           profile: settings?.profile, mode: settings?.preferences.replay.mode, difficultyPct: settings?.preferences.free.difficultyPct }); }}>
-        Start power replay</button></div>
+        Start power replay</button></div></WorkoutStart>
     </>;
   }
   const blocks = scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
     settings?.preferences.custom.scalePct ?? 100);
   const estimates = previewReplayMetrics(blocks, settings?.profile.ftpW ?? null);
   return <div className="custom-setup">
-    <section><h2>Selected course</h2><CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
+    <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
-        mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} /></section>
+        mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} /></WorkoutStart></section>
     <section><h2>Workout setup</h2>
       {settings === undefined ? <p role="status">Loading rider settings…</p> : <>
         <WorkoutTargets blocks={blocks} />

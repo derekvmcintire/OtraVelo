@@ -1,3 +1,4 @@
+import { WorkoutStart } from '../../../src/ui/WorkoutStart';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
@@ -37,4 +38,16 @@ it('shows next zero-watt interval without confusing zero with missing power', ()
   clock.advanceBy(2000);
   ride.tick();
   expect(markup()).not.toContain('<dt>Next target</dt>');
+});
+
+it('preserves short saved targets and warns before launching a short final replay block', () => {
+  const blocks = [{ durationMs: 30000, targetW: 120 }, { durationMs: 499, targetW: 330 }];
+  function render() {
+    return renderToStaticMarkup(createElement(WorkoutStart, { blocks, children: createElement('button', null, 'Start') }));
+  }
+  expect(render()).toContain('at least 0.5 seconds');
+  expect(render()).not.toContain('<button');
+  expect(blocks[1].durationMs).toBe(499);
+  blocks[1].durationMs = 500;
+  expect(render()).toContain('<button');
 });

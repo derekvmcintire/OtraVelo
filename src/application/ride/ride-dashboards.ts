@@ -19,6 +19,12 @@ import { journalRide } from './journaled-ride';
 import { createRideSessionController, plannedTargetAt } from './ride-session';
 import type { TrainerCoordinator } from './trainer-coordinator';
 
+export const dashboardTickMs = 500;
+
+export function supportsWorkoutTiming(blocks: readonly ReplayBlock[]): boolean {
+  return blocks.every(block => block.durationMs >= dashboardTickMs);
+}
+
 export interface DashboardPlan {
   readonly name: string;
   readonly section: RouteSection | null;
@@ -284,7 +290,7 @@ export interface RideDashboards {
 /** Wire the simulated pairing state to a single ride coordinator. */
 export function createPairedRide(plan: DashboardPlan, clock: RideClock, devices: PairingSession,
   trainer: TrainerCoordinator, recording?: { sessionId: string; journal: RideJournal }): RideDashboards | null {
-  if (!devices.snapshot().ready) return null;
+  if ((plan.blocks && !supportsWorkoutTiming(plan.blocks)) || !devices.snapshot().ready) return null;
   const activeTrainer = () => connectedSource(devices.snapshot(), 'trainer', devices.devices);
   let trainerId = activeTrainer();
   const ride = createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer, recording);

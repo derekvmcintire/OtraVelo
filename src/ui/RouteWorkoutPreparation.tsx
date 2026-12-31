@@ -1,3 +1,4 @@
+import { WorkoutStart } from './WorkoutStart';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { RouteLibrary } from '../application/library/route-library';
@@ -46,10 +47,10 @@ export function RouteWorkoutPreparation({ library, segments, settings, onRide }:
         {choices?.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>
       <WorkoutPowerProfile blocks={blocks} />
-      <CourseSectionPicker segments={segments} startLabel="Start Ride" onRide={section => onRide({
+      <WorkoutStart blocks={blocks}><CourseSectionPicker segments={segments} startLabel="Start Ride" onRide={section => onRide({
         name: selected.name, section, blocks, profile: settings?.profile, mode: settings?.preferences.custom.mode,
         difficultyPct: settings?.preferences.free.difficultyPct,
-      })} />
+      })} /></WorkoutStart>
     </> : choices ? <p>No saved custom workouts. <a href="?view=builder">Open interval builder</a></p>
       : !failed && <p role="status">Loading workouts…</p>}
   </>;
