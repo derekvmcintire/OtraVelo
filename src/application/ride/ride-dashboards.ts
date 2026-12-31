@@ -106,6 +106,7 @@ export function createRideDashboards(
 
   function snapshot(): DashboardSnapshot {
     const position = cursor?.current();
+    const control = trainer?.state();
     return {
       session, laps: laps.snapshot(), readings, speedMps, distanceM, blocks, selectedMode,
       availableModes: availableModes(), adjustment: adjustment(), checkpointFailed,
@@ -114,7 +115,7 @@ export function createRideDashboards(
       routePosition: position ?? null,
       gradeRatio: position?.gradeRatio ?? null,
       elevationM: position?.elevationM ?? null,
-      confirmedMode: trainer ? trainer.state().acknowledged?.mode ?? null : 'uncontrolled',
+      confirmedMode: control ? (control.pendingId === null ? control.acknowledged?.mode ?? null : null) : 'uncontrolled',
     };
   }
 
@@ -136,13 +137,15 @@ export function createRideDashboards(
     const targetW = plannedTargetAt(blocks ?? [], session);
     const release = { mode: 'uncontrolled' } as const;
     let target: TrainerTarget = release;
-    if (readings.selectedPowerW !== null) {
-      if (selectedMode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
-      if (selectedMode === 'terrain' && position?.gradeRatio != null) {
-        target = { mode: 'terrain', gradeRatio: position.gradeRatio * difficultyPct / 100 };
-      }
-      if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
+    if (readings.selectedPowerW === null) {
+      trainer.releaseControl();
+      return;
     }
+    if (selectedMode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
+    if (selectedMode === 'terrain' && position?.gradeRatio != null) {
+      target = { mode: 'terrain', gradeRatio: position.gradeRatio * difficultyPct / 100 };
+    }
+    if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
     const current = trainer.state();
     if (current.error === 'disconnected' || current.pendingId !== null || sameTarget(target, current.acknowledged)) return;
     if (!trainer.request(target).ok && current.acknowledged?.mode !== 'uncontrolled') trainer.request(release);
@@ -230,10 +233,12 @@ export function createRideDashboards(
       return snapshot();
     },
     selectMode(mode) {
-      if (session.phase !== 'finalizing' && availableModes().includes(mode)) {
-        selectedMode = mode;
-        updateTrainer();
-      }
+      if (session.phase === 'finalizing') return snapshot();
+      if (session.phase === 'active') advanceMotion();
+      else readings = read();
+      if (readings.selectedPowerW === null) selectedMode = 'uncontrolled';
+      else if (availableModes().includes(mode)) selectedMode = mode;
+      updateTrainer();
       return snapshot();
     },
     adjust(direction) {
@@ -284,9 +289,12 @@ export function createPairedRide(plan: DashboardPlan, clock: RideClock, devices:
   let trainerId = activeTrainer();
   const ride = createRideDashboards(plan, clock, () => devices.snapshot().readings, trainer, recording);
   const unsubscribe = devices.subscribe(() => {
-    const next = activeTrainer();
-    if (next === trainerId) return;
     const state = devices.snapshot();
+    const next = connectedSource(state, 'trainer', devices.devices);
+    if (next === trainerId) {
+      if (state.readings.selectedPowerW === null) ride.selectMode('uncontrolled');
+      return;
+    }
     const releaseCurrent = trainerId !== null && state.connections[trainerId] === 'connected';
     trainerId = next;
     ride.reconcileTrainer(next ? state.limits : null, releaseCurrent);

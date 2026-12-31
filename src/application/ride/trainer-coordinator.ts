@@ -17,6 +17,7 @@ export interface TrainerCoordinator {
   state(): TrainerState;
   supportsMode(mode: TrainerTarget['mode']): boolean;
   request(target: TrainerTarget): { ok: true } | { ok: false; error: { code: RequestError } };
+  releaseControl(): void;
   observeRide(session: RideSession): void;
   handle(event: TrainerReply | { type: 'disconnected' } | { type: 'reconnected'; limits?: TrainerLimits }): void;
 }
@@ -110,6 +111,7 @@ export function createTrainerCoordinator(
       if (!supported(target, limits)) return { ok: false, error: { code: 'unsupported-target' } };
       return send(target) ? { ok: true } : { ok: false, error: { code: 'confirmation-lost' } };
     },
+    releaseControl() { expire(); releaseIfNeeded(); },
     observeRide(next) {
       expire();
       const previous = session;
