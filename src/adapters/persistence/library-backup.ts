@@ -2,6 +2,7 @@ import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } fr
 import { validRiderSettings } from '../../domain/profile/rider-settings';
 import { validCheckpoint, validChunk } from './indexed-ride-journal';
 import { request, transact } from './indexed-transaction';
+import { withRestoreLock } from './ride-journal-locks';
 
 const storeNames = ['items', 'versions', 'settings', 'rides', 'rideChunks'] as const;
 type Store = typeof storeNames[number];
@@ -119,7 +120,7 @@ export function indexedBackup(db: IDBDatabase, valid: Validators): LibraryReposi
         if (!isSnapshot(decoded) || !decodeLibrary(decoded, valid) || !validHistory(decoded)) return invalid;
         data = decoded;
       } catch { return invalid; }
-      return transact(db, [...storeNames], 'readwrite', async tx => {
+      return withRestoreLock(globalThis.navigator?.locks, () => transact<void>(db, [...storeNames], 'readwrite', async tx => {
         for (const name of storeNames) {
           const store = tx.objectStore(name);
           await request(store.clear());
@@ -128,7 +129,7 @@ export function indexedBackup(db: IDBDatabase, valid: Validators): LibraryReposi
           }
         }
         return { ok: true, value: undefined };
-      });
+      }));
     },
   };
 }

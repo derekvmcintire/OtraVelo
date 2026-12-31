@@ -1,4 +1,19 @@
+import type { LibraryResult } from '../../application/ports/library';
 import type { RideJournal } from '../../application/ports/ride-journal';
+
+const libraryLock = 'otravelo:library';
+
+export async function withRestoreLock(
+  locks: LockManager | undefined, replace: () => Promise<LibraryResult<void>>,
+): Promise<LibraryResult<void>> {
+  if (!locks) return replace();
+  try {
+    return await locks.request(libraryLock, { ifAvailable: true }, lock =>
+      lock ? replace() : { ok: false, error: { code: 'in-use' } } as const);
+  } catch {
+    return { ok: false, error: { code: 'storage-failed' } };
+  }
+}
 
 function lockName(sessionId: string): string {
   return 'otravelo:ride:' + sessionId;
@@ -26,10 +41,11 @@ export function protectRideJournal(journal: RideJournal, locks: LockManager | un
       let release: () => void = () => undefined;
       const untilSaved = new Promise<void>(resolve => { release = resolve; });
       const acquired = new Promise<boolean>(resolve => {
-        void locks.request(lockName(sessionId), async () => {
-          resolve(true);
-          await untilSaved;
-        }).catch(() => resolve(false));
+        void locks.request(libraryLock, { mode: 'shared' }, () =>
+          locks.request(lockName(sessionId), async () => {
+            resolve(true);
+            await untilSaved;
+          })).catch(() => resolve(false));
       });
       return {
         ...journal,
