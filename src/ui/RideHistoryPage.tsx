@@ -1,10 +1,10 @@
 import './history-grid.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryResult } from '../application/ports/library-result';
 import type { RideCheckpoint, RideJournal } from '../application/ports/ride-journal';
 import type { RideHistory } from '../application/ride/ride-history';
-import { rideDuration, rideSummaryLink } from './ride-history-format';
+import { historyOrder, rideDuration, rideSummaryLink } from './ride-history-format';
 import type { HistoryPeriod } from '../application/ride/history-period';
 import { HistoryTotals } from './HistoryTotals';
 import { RideSummary } from './RideSummary';
@@ -13,19 +13,19 @@ const statusLabels = { recording: 'Unfinished', completed: 'Completed', recovere
 
 export function RideHistoryPage({ history, encodedId }: { history: RideHistory; encodedId?: string }): ReactElement {
   const [period, setPeriod] = useState<HistoryPeriod>('week');
+  const [oldest, setOldest] = useState(false);
   if (encodedId) return <SavedRideSummary key={encodedId} history={history} encodedId={encodedId} />;
-  return <RideList history={history} period={period} setPeriod={setPeriod} />;
+  return <RideList history={history} period={period} setPeriod={setPeriod} oldest={oldest} setOldest={setOldest} />;
 }
 
-function RideList({ history, period, setPeriod }: {
+function RideList({ history, period, setPeriod, oldest, setOldest }: {
+  oldest: boolean; setOldest: (oldest: boolean) => void;
   history: RideHistory; period: HistoryPeriod; setPeriod: (period: HistoryPeriod) => void;
 }): ReactElement {
   const [rows, setRows] = useState<LibraryResult<readonly RideCheckpoint[]> | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState('');
-  const [oldest, setOldest] = useState(false);
-  const ordered = rows?.ok ? [...rows.value].sort((a, b) =>
-    (oldest ? 1 : -1) * (a.timing.startedAtUtcMs - b.timing.startedAtUtcMs)) : [];
+  const ordered = useMemo(() => rows?.ok ? historyOrder(rows.value, oldest) : [], [rows, oldest]);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
