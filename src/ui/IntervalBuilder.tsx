@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { createSettingsReader } from './settings-reader';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryItem, LibraryRepository, SavedSettings } from '../application/ports/library';
 import { resolveIntervals, validInterval, validIntervals } from '../domain/workout/custom-intervals';
@@ -17,21 +18,25 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   const [current, setCurrent] = useState<LibraryItem | null>(null);
   const [name, setName] = useState('');
   const [rows, setRows] = useState<readonly WorkoutInterval[]>([firstInterval]);
+  const cancelRefresh = useRef<() => void>(undefined);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [ftpW, setFtpW] = useState(initialFtpW);
   const [editingProfile, setEditingProfile] = useState<SavedSettings | null>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    let active = true;
+    const reader = createSettingsReader(library.loadSettings);
+    cancelRefresh.current = reader.cancel;
     function refresh(): void {
-      void library.loadSettings().then(result => {
-        if (!active) return;
+      void reader.refresh().then(result => {
+        if (!result) return;
+        setRefreshFailed(!result.ok);
         if (result.ok) setFtpW(result.value?.settings.profile.ftpW ?? null);
-        else setMessage('Could not refresh rider settings. Reload before using the power preview.');
+        else setFtpW(null);
       });
     }
     window.addEventListener('focus', refresh);
-    return () => { active = false; window.removeEventListener('focus', refresh); };
+    return () => { reader.cancel(); window.removeEventListener('focus', refresh); };
   }, [library]);
   const valid = validIntervals(rows);
   const blocks = resolveIntervals(rows, ftpW);
@@ -82,6 +87,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   }
   if (editingProfile !== undefined) return <RiderSettingsPage library={library} initial={editingProfile}
     onBack={() => setEditingProfile(undefined)} onSaved={saved => {
+      cancelRefresh.current?.();
+      setRefreshFailed(false);
       setFtpW(saved.settings.profile.ftpW);
       setEditingProfile(undefined);
     }} />;
@@ -95,6 +102,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         {ftpW === null && <> <button onClick={() => void openProfile()}>Set FTP</button> to enable % FTP targets.</>}
       </span>
     </div>
+    {refreshFailed && <p role="alert">Could not refresh rider settings. Return to this tab to retry.</p>}
     <h2>Power profile</h2>
     {valid && <WorkoutPowerProfile blocks={blocks} />}
     <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>

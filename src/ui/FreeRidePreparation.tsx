@@ -51,7 +51,7 @@ export function FreeRidePreparation({ segments, difficultyPct = defaultPreferenc
   onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
 }): ReactElement {
   const [segmentIndex, setSegmentIndex] = useState(0);
-  const [difficulty, setDifficulty] = useState(difficultyPct);
+  const [difficulty, setDifficulty] = useState<number>();
   const route = segments[segmentIndex];
   if (!route) return <p role="status">This course has no route geometry.</p>;
   return <div className="free-ride-preparation">
@@ -61,7 +61,7 @@ export function FreeRidePreparation({ segments, difficultyPct = defaultPreferenc
         {segments.map((_, index) => <option key={index} value={index}>Segment {index + 1}</option>)}
       </select>
     </label></div>}
-    <FreeRideSection key={segmentIndex} route={route} difficultyPct={difficulty}
+    <FreeRideSection key={segmentIndex} route={route} difficultyPct={difficulty ?? difficultyPct}
       onDifficultyChange={setDifficulty} onRide={onRide} />
   </div>;
 }

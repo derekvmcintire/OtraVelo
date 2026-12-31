@@ -1,5 +1,5 @@
 import './route-browser.css';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { PairingSession } from '../application/devices/pairing-session';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
@@ -12,7 +12,8 @@ import { RideHistoryPage } from './RideHistoryPage';
 import { FinishedRideSummary } from './RideSummary';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { CoursePreview } from '../application/ports/route-import';
-import type { RiderSettings } from '../domain/profile/rider-settings';
+import type { SavedSettings } from '../application/ports/library';
+import { createSettingsReader } from './settings-reader';
 import { FreeRidePreparation } from './FreeRidePreparation';
 import { ReplayPreparation } from './ReplayPreparation';
 import { RouteWorkoutPreparation } from './RouteWorkoutPreparation';
@@ -30,7 +31,11 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   library: RouteLibrary; history: RideHistory; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
 }): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
-  const [settings, setSettings] = useState<RiderSettings | null | undefined>(undefined);
+  const [saved, setSaved] = useState<SavedSettings | null>();
+  const settings = saved === undefined ? undefined : saved?.settings ?? null;
+  const [settingsError, setSettingsError] = useState(false);
+  const [reviewChanges, setReviewChanges] = useState(false);
+  const reader = useMemo(() => createSettingsReader(library.settings), [library]);
   const [hash, setHash] = useState(location.hash);
   const [message, setMessage] = useState('');
   const [ride, setRide] = useState<{ plan: DashboardPlan; session: RideDashboards; ended: boolean } | null>(null);
@@ -49,12 +54,9 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
   const preview = loaded.id === selected.id ? loaded.preview : null;
 
   useEffect(() => {
-    const onHash = () => setHash(location.hash);
+    const onHash = () => { setHash(location.hash); setReviewChanges(false); setNeedsPower(false); };
     addEventListener('hashchange', onHash);
     let active = true;
-    void library.settings().then(result => {
-      if (active) setSettings(result.ok ? result.value?.settings ?? null : null);
-    });
     void library.list().then(result => {
       if (!active) return;
       if (result.ok) setEntries(result.value);
@@ -88,7 +90,38 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
       : 'The import could not be saved. Try again.');
   }
 
-  function startRide(plan: DashboardPlan): void {
+  const refresh = useCallback(async (purpose: 'preview' | 'launch' = 'preview') => {
+    const result = await reader.refresh(purpose);
+    if (!result) return undefined;
+    setSettingsError(!result.ok);
+    if (!result.ok) return undefined;
+    setSaved(result.value);
+    return result.value;
+  }, [reader]);
+
+  useEffect(() => {
+    if (ride) return;
+    const reload = () => { void refresh(); };
+    reload();
+    window.addEventListener('focus', reload);
+    window.addEventListener('pageshow', reload);
+    return () => {
+      reader.cancel();
+      window.removeEventListener('focus', reload);
+      window.removeEventListener('pageshow', reload);
+    };
+  }, [reader, refresh, ride, hash]);
+
+  async function startRide(plan: DashboardPlan): Promise<void> {
+    const latest = await refresh('launch');
+    if (latest === undefined || location.hash !== hash) return;
+    // A backup restore can also replace settings with the same revision.
+    if (latest?.revision !== saved?.revision || JSON.stringify(latest) !== JSON.stringify(saved)) {
+      setReviewChanges(true);
+      setNeedsPower(false);
+      return;
+    }
+    setReviewChanges(false);
     const session = launchRide(plan);
     setNeedsPower(!session);
     if (session) { setRecordingSaved(false); setRide({ session, plan, ended: false }); }
@@ -114,7 +147,15 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
         ride.session.end();
         setRide({ ...ride, ended: true });
       }} />)}
-    <div hidden={ride !== null}>
+    <div hidden={ride !== null} onChangeCapture={reader.cancelLaunch}>
+    {settingsError && <p role="alert" className="ride-start-message">Could not refresh rider settings. Check them before starting.
+      {' '}<button onClick={() => void refresh()}>Retry</button></p>}
+    {!historyOpen && !settingsError && (page === 'prepare' || configuring) && settings !== undefined &&
+      <p className="ride-start-message" role="status">
+        {reviewChanges && 'Settings changed. Review the updated plan and start again. '}
+        {settings ? <>FTP {settings.profile.ftpW === null ? 'unset' : settings.profile.ftpW + ' W'} · {settings.profile.bikeType} ·
+          Rider {settings.profile.riderMassKg} kg · Bike {settings.profile.bikeMassKg} kg</> : 'Using the default rider profile.'}
+      </p>}
     {needsPower && !historyOpen && <p className="ride-start-message" role="alert">
       Select a connected simulated power source in <button onClick={() => setDevicesOpen(true)}>Devices</button> to start.
     </p>}
@@ -141,7 +182,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
           </select></label>
           {!preview.options.replay && <p>Power replay requires recorded power.</p>}
           {!preview.options.freeRide && <p>Free rides and custom workouts require course geometry.</p>}
-          {settings === undefined ? <p>Loading preferences…</p> : rideType === 'replay' && preview.replaySource ?
+          {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?
             <ReplayPreparation key={selected.id}
           segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
           onRide={blocks => {
