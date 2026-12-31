@@ -2,6 +2,7 @@ import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } fr
 import { validRiderSettings } from '../../domain/profile/rider-settings';
 import { validCheckpoint, validChunk } from './indexed-ride-journal';
 import { request, transact } from './indexed-transaction';
+import { withRestoreLock } from './ride-journal-locks';
 
 const storeNames = ['items', 'versions', 'settings', 'rides', 'rideChunks'] as const;
 type Store = typeof storeNames[number];
@@ -109,25 +110,27 @@ export function indexedBackup(db: IDBDatabase, valid: Validators): LibraryReposi
         return { ok: true, value: new Blob([JSON.stringify(envelope)], { type: 'application/json' }) };
       } catch { return { ok: false, error: { code: 'storage-failed' } }; }
     },
-    async restoreFile(file): Promise<LibraryResult<void>> {
-      let data: Snapshot;
-      try {
-        const envelope: unknown = JSON.parse(await file.text());
-        if (!object(envelope) || envelope.format !== 'otravelo-library' || envelope.version !== 1
-          || typeof envelope.data !== 'string' || await digest(envelope.data) !== envelope.sha256) return invalid;
-        const decoded: unknown = JSON.parse(envelope.data);
-        if (!isSnapshot(decoded) || !decodeLibrary(decoded, valid) || !validHistory(decoded)) return invalid;
-        data = decoded;
-      } catch { return invalid; }
-      return transact(db, [...storeNames], 'readwrite', async tx => {
-        for (const name of storeNames) {
-          const store = tx.objectStore(name);
-          await request(store.clear());
-          for (const row of data[name]) {
-            await request(name === 'settings' ? store.add(row, 'rider') : store.add(row));
+    restoreFile(file): Promise<LibraryResult<void>> {
+      return withRestoreLock(globalThis.navigator?.locks, async () => {
+        let data: Snapshot;
+        try {
+          const envelope: unknown = JSON.parse(await file.text());
+          if (!object(envelope) || envelope.format !== 'otravelo-library' || envelope.version !== 1
+            || typeof envelope.data !== 'string' || await digest(envelope.data) !== envelope.sha256) return invalid;
+          const decoded: unknown = JSON.parse(envelope.data);
+          if (!isSnapshot(decoded) || !decodeLibrary(decoded, valid) || !validHistory(decoded)) return invalid;
+          data = decoded;
+        } catch { return invalid; }
+        return transact<void>(db, [...storeNames], 'readwrite', async tx => {
+          for (const name of storeNames) {
+            const store = tx.objectStore(name);
+            await request(store.clear());
+            for (const row of data[name]) {
+              await request(name === 'settings' ? store.add(row, 'rider') : store.add(row));
+            }
           }
-        }
-        return { ok: true, value: undefined };
+          return { ok: true, value: undefined };
+        });
       });
     },
   };

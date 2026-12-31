@@ -26,6 +26,7 @@ export function LibraryBackup({ backup }: { backup: LibraryRepository['backup'] 
     const result = await backup.restoreFile(file);
     if (result.ok) { location.reload(); return; }
     setStatus(result.error.code === 'invalid-entry' ? 'This file is damaged or uses an unsupported backup format.'
+      : result.error.code === 'in-use' ? 'Library in use. Finish saving any open ride or wait for another restore to finish, then try again.'
       : 'Restore failed. Your existing library is intact.');
     setBusy(false);
   }
