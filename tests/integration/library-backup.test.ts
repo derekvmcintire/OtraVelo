@@ -54,37 +54,6 @@ it('reopens every original, definition revision, ride and rider setting in a cle
   from.close(); restored.close();
 });
 
-it('rejects corruption, unsupported versions and inconsistent references before writing, and rolls back write failure', async () => {
-  const from = value(await openIndexedLibrary(crypto.randomUUID()));
-  value(await from.save('route-src', 'Source', 0, { kind: 'source', format: 'gpx', bytes: new Blob(['fixture']) }));
-  value(await from.save('route', 'Saved route', 0, { ...route, sourceId: 'route-src' }));
-  const file = value(await from.backup.exportFile());
-  const db = value(await openIndexedLibrary(crypto.randomUUID()));
-  value(await db.save('keep', 'My workout', 0, plan));
-  const envelope = JSON.parse(await file.text());
-  const data = JSON.parse(envelope.data);
-  data.versions.find((row: { id: string }) => row.id === 'route').content.sourceId = 'absent';
-  const broken = JSON.stringify(data);
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(broken));
-  const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-  const clear = vi.spyOn(IDBObjectStore.prototype, 'clear');
-  try {
-    for (const invalid of ['{', JSON.stringify({ ...envelope, version: 2 }), JSON.stringify({ ...envelope, data: broken }),
-      JSON.stringify({ ...envelope, data: broken, sha256 })]) {
-      expect(await db.backup.restoreFile(new Blob([invalid]))).toMatchObject({ error: { code: 'invalid-entry' } });
-    }
-    expect(clear).not.toHaveBeenCalled();
-  } finally { clear.mockRestore(); }
-  const add = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementationOnce(() => { throw new Error('Synthetic quota failure'); });
-  try { expect(await db.backup.restoreFile(file)).toMatchObject({ error: { code: 'storage-failed' } }); }
-  finally { add.mockRestore(); }
-  expect(value(await db.read('keep'))).toEqual(plan);
-  expect(value(await db.list())).toHaveLength(1);
-  value(await db.backup.restoreFile(file));
-  expect(value(await db.list())).toHaveLength(2);
-  from.close(); db.close();
-});
-
 it('checks sample and timer order across revisions before replacing any store', async () => {
   const db = value(await openIndexedLibrary(crypto.randomUUID()));
   value(await db.save('keep', 'My workout', 0, plan));
@@ -119,6 +88,8 @@ it('checks sample and timer order across revisions before replacing any store', 
       backup({ ...last, timerEvents: [start, { ...stop, wallOffsetMs: 1300 }] }),
       backup({ ...last, timerEvents: [start] }),
       backup({ ...last, samples: [{ ...last.samples[0], routePosition: { ...position, latitudeDeg: 91 } }] }),
+      backup(last, 'completed', { startedAtUtcMs: 1e20 }),
+      backup(last, 'completed', { startedAtUtcMs: -1e20 }),
       backup(last, 'completed', { profileSnapshot: { ...profile, riderMassKg: -1 } }),
     ]) expect(await db.backup.restoreFile(await file)).toMatchObject({ error: { code: 'invalid-entry' } });
     expect(clear).not.toHaveBeenCalled();
@@ -139,4 +110,35 @@ it('checks sample and timer order across revisions before replacing any store', 
     expect(encodeFitActivity(activity).ok).toBe(true);
   }
   db.close();
+});
+
+it('rejects corruption, unsupported versions and inconsistent references before writing, and rolls back write failure', async () => {
+  const from = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await from.save('route-src', 'Source', 0, { kind: 'source', format: 'gpx', bytes: new Blob(['fixture']) }));
+  value(await from.save('route', 'Saved route', 0, { ...route, sourceId: 'route-src' }));
+  const file = value(await from.backup.exportFile());
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await db.save('keep', 'My workout', 0, plan));
+  const envelope = JSON.parse(await file.text());
+  const data = JSON.parse(envelope.data);
+  data.versions.find((row: { id: string }) => row.id === 'route').content.sourceId = 'absent';
+  const broken = JSON.stringify(data);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(broken));
+  const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  const clear = vi.spyOn(IDBObjectStore.prototype, 'clear');
+  try {
+    for (const invalid of ['{', JSON.stringify({ ...envelope, version: 2 }), JSON.stringify({ ...envelope, data: broken }),
+      JSON.stringify({ ...envelope, data: broken, sha256 })]) {
+      expect(await db.backup.restoreFile(new Blob([invalid]))).toMatchObject({ error: { code: 'invalid-entry' } });
+    }
+    expect(clear).not.toHaveBeenCalled();
+  } finally { clear.mockRestore(); }
+  const add = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementationOnce(() => { throw new Error('Synthetic quota failure'); });
+  try { expect(await db.backup.restoreFile(file)).toMatchObject({ error: { code: 'storage-failed' } }); }
+  finally { add.mockRestore(); }
+  expect(value(await db.read('keep'))).toEqual(plan);
+  expect(value(await db.list())).toHaveLength(1);
+  value(await db.backup.restoreFile(file));
+  expect(value(await db.list())).toHaveLength(2);
+  from.close(); db.close();
 });

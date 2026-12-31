@@ -92,7 +92,8 @@ function validPosition(position: unknown): boolean {
 }
 
 function validTimeline(ride: RideCheckpoint, chunks: Chunk[]): boolean {
-  const { startedAtMs, endedAtMs, activeDurationMs, profileSnapshot: profile } = ride.timing;
+  const { startedAtMs, endedAtMs, startedAtUtcMs, activeDurationMs, profileSnapshot: profile } = ride.timing;
+  if (!Number.isFinite(new Date(startedAtUtcMs).getTime())) return false;
   if (profile !== undefined && (!validRiderProfile(profile)
     || !revision(profile.presetVersion) || !Number.isFinite(profile.dragAreaM2) || profile.dragAreaM2 <= 0
     || !Number.isFinite(profile.rollingResistanceRatio) || profile.rollingResistanceRatio <= 0)) return false;
