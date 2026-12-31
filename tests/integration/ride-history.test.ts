@@ -81,3 +81,60 @@ it('reopens an interrupted dashboard ride and saves only the exportable durable 
   expect(fit.ok && fit.value.records.map(record => record.powerW)).toEqual([185, 185]);
   reopened.close();
 });
+
+it('retries only the failed pause checkpoint and recovers at the original pause time', async () => {
+  const name = crypto.randomUUID();
+  const db = value(await openIndexedLibrary(name));
+  const clock = createManualClock();
+  const append = vi.fn(db.journal.append).mockImplementationOnce(db.journal.append)
+    .mockResolvedValueOnce({ ok: false, error: { code: 'storage-failed' } });
+  const ride = createRideDashboards({ name: 'Paused', section: null, blocks: null }, clock, reading,
+    undefined, { sessionId: 'paused', journal: { ...db.journal, append } });
+  clock.advanceBy(4000);
+  const paused = ride.togglePause();
+  await vi.waitFor(() => expect(ride.snapshot().checkpointFailed).toBe(true));
+  for (let i = 1; i <= 30; i++) {
+    clock.advanceBy(500);
+    ride.tick();
+    if (i === 10) await vi.waitFor(() => expect(ride.snapshot().checkpointFailed).toBe(false));
+  }
+  expect(ride.snapshot()).toEqual(paused);
+  expect(append).toHaveBeenCalledTimes(3);
+  db.close();
+  const reopened = value(await openIndexedLibrary(name));
+  value(await reopened.journal.recover('paused', 2));
+  const { activity } = value(await reopened.journal.read('paused'));
+  expect(activity).toMatchObject({ endedAtMs: 4000, activeDurationMs: 4000,
+    timerEvents: [{ type: 'start', sampleCount: 0 }, { type: 'stop', sampleCount: 2, wallOffsetMs: 4000 }] });
+  expect(activity.samples.map(sample => sample.wallOffsetMs)).toEqual([0, 4000]);
+  reopened.close();
+});
+
+it.each(['resume', 'end'])('bounds paused failures and serializes %s behind a pending retry', async action => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  const clock = createManualClock();
+  const append = vi.fn(db.journal.append).mockImplementationOnce(db.journal.append)
+    .mockResolvedValue({ ok: false, error: { code: 'storage-failed' } });
+  const ride = createRideDashboards({ name: 'Paused', section: null, blocks: null }, clock, reading,
+    undefined, { sessionId: 'paused', journal: { ...db.journal, append } });
+  clock.advanceBy(4000);
+  ride.togglePause();
+  await vi.waitFor(() => expect(ride.snapshot().checkpointFailed).toBe(true));
+  for (let i = 1; i <= 20; i++) {
+    clock.advanceBy(500);
+    expect(ride.tick().checkpointFailed).toBe(true);
+    await Promise.resolve();
+    expect(append).toHaveBeenCalledTimes(2 + Math.floor(i / 10));
+  }
+  await append.mock.results[3].value;
+  append.mockImplementation(db.journal.append);
+  clock.advanceBy(5000);
+  ride.tick();
+  if (action === 'resume') ride.togglePause();
+  ride.end();
+  value(await ride.saveRecording());
+  const { activity, checkpoint } = value(await db.journal.read('paused'));
+  expect(checkpoint.revision).toBe(action === 'resume' ? 4 : 3);
+  expect(activity).toEqual(ride.getRecordedActivity());
+  db.close();
+});

@@ -171,6 +171,8 @@ export function createRideDashboards(
       record();
       void capture();
       updateTrainer();
+    } else if (session.phase === 'paused' && checkpointFailed) {
+      void capture();
     }
     return snapshot();
   }
