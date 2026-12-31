@@ -1,6 +1,6 @@
 import { FitBaseType, FitEncoder } from 'fit-file-parser/encoder';
 import type { FitEncoderField } from 'fit-file-parser/encoder';
-import type { RecordedActivity } from '../../application/ports/recorded-activity';
+import { recordedDistanceM, type RecordedActivity } from '../../application/ports/recorded-activity';
 
 type FitEncodeResult =
   | { readonly ok: true; readonly value: Blob }
@@ -70,11 +70,12 @@ export function encodeFitActivity(activity: RecordedActivity): FitEncodeResult {
     for (const event of timerEvents) {
       for (const sample of samples.slice(sampleIndex, event.sampleCount)) {
         const position = sample.routePosition;
-        if (position) lastDistanceM = position.cumulativeDistanceM;
+        const distanceM = recordedDistanceM(sample);
+        lastDistanceM = distanceM ?? lastDistanceM;
         encoder.writeMessage(20, [
           semicircles(0, position?.latitudeDeg), semicircles(1, position?.longitudeDeg),
           uint16(2, reading(position?.elevationM == null ? null : (position.elevationM + 500) * 5, 0xffff)),
-          uint32(5, reading(position ? position.cumulativeDistanceM * 100 : null, invalidUint32)),
+          uint32(5, reading(distanceM === null ? null : distanceM * 100, invalidUint32)),
           uint32(253, timestampAt(sample.wallOffsetMs)),
           uint8Reading(3, sample.heartRateBpm),
           uint8Reading(4, sample.cadenceRpm),

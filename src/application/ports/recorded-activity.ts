@@ -2,6 +2,7 @@ import type { RiderProfile } from '../../domain/profile/rider-settings';
 import type { RouteCursor } from '../../domain/route/route-cursor';
 
 export interface RideSample {
+  readonly cumulativeDistanceM?: number;
   readonly routePosition?: RouteCursor;
   /** Observation time in the same monotonic clock as the ride. */
   readonly observedAtMs: number;
@@ -37,4 +38,8 @@ export interface RecordedActivity {
   readonly activeDurationMs: number;
   readonly samples: readonly RecordedRideSample[];
   readonly timerEvents: readonly RecordedTimerEvent[];
+}
+
+export function recordedDistanceM(sample: RideSample): number | null {
+  return sample.cumulativeDistanceM ?? sample.routePosition?.cumulativeDistanceM ?? null;
 }
