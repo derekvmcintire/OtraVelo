@@ -1,3 +1,4 @@
+import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs } from '../domain/workout/workout-limits';
 import './replay-layout.css';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -73,7 +74,9 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
         <span>Normalized power<strong>{preview.metrics.normalizedPowerW?.toFixed(0) ?? '—'} W</strong></span>
         <span>IF<strong>{preview.metrics.intensityFactor?.toFixed(2) ?? '—'}</strong></span>
         <span>TSS<strong>{preview.metrics.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
-      </div></> : <p role="alert">Choose a valid source window with recorded power, a positive averaging time and a nonnegative scale.</p>}
+      </div></> : <p role="alert">Choose up to {maxWorkoutMs / 3600000} hours with recorded power and a nonnegative scale.
+      Use a positive averaging time up to {maxIntervalMs / 3600000} hours. Increase averaging or shorten the window
+      to keep the replay within {maxReplayBlocks} blocks.</p>}
     {preview && <div className="ride-options"><button onClick={() => onRide(preview.blocks)}>Start Ride</button></div>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>

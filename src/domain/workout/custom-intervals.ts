@@ -1,3 +1,4 @@
+import { maxCustomIntervals, validIntervalDuration, withinWorkoutLimits } from './workout-limits';
 import type { ReplayBlock } from './replay-blocks';
 
 export interface WorkoutInterval {
@@ -9,9 +10,13 @@ export interface WorkoutInterval {
 export function validInterval(value: unknown): value is WorkoutInterval {
   if (value === null || typeof value !== 'object') return false;
   const interval = value as Partial<WorkoutInterval>;
-  return typeof interval.durationMs === 'number' && Number.isFinite(interval.durationMs) && interval.durationMs > 0
+  return validIntervalDuration(interval.durationMs)
     && typeof interval.target === 'number' && Number.isFinite(interval.target) && interval.target >= 0
     && (interval.unit === 'watts' || interval.unit === 'percent-ftp');
+}
+
+export function validIntervals(rows: unknown): rows is readonly WorkoutInterval[] {
+  return withinWorkoutLimits(rows, maxCustomIntervals) && rows.every(validInterval);
 }
 
 export function resolveIntervals(intervals: readonly WorkoutInterval[], ftpW: number | null): ReplayBlock[] {

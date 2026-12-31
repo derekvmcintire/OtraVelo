@@ -1,7 +1,8 @@
+import { maxCustomIntervals, maxIntervalMs, maxWorkoutMs } from '../domain/workout/workout-limits';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { LibraryItem, LibraryRepository, SavedSettings } from '../application/ports/library';
-import { resolveIntervals, validInterval } from '../domain/workout/custom-intervals';
+import { resolveIntervals, validInterval, validIntervals } from '../domain/workout/custom-intervals';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
 import { RiderSettingsPage } from './RiderSettingsPage';
 import './interval-builder.css';
@@ -32,7 +33,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     window.addEventListener('focus', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); };
   }, [library]);
-  const valid = rows.length > 0 && rows.every(validInterval);
+  const valid = validIntervals(rows);
   const blocks = resolveIntervals(rows, ftpW);
   const totalMs = rows.reduce((sum, row) => sum + row.durationMs, 0);
   const allTargetsKnown = blocks.every(block => block.targetW !== null);
@@ -109,12 +110,14 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       </div><div className="row-actions">
         <button disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
         <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
-        <button disabled={ftpW === null && row.unit === 'percent-ftp'} onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
+        <button disabled={rows.length >= maxCustomIntervals || (ftpW === null && row.unit === 'percent-ftp')} onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
         <button onClick={() => changeRows(rows.filter((_, i) => i !== index))}>Delete</button>
       </div>
-      {!validInterval(row) && <span role="alert">Enter a positive duration and a target of zero or more.</span>}
+      {!validInterval(row) && <span role="alert">Enter a duration above zero and up to {maxIntervalMs / 60000} minutes, and a nonnegative target.</span>}
       </li>)}</ol>
-      <button onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
+      <button disabled={rows.length >= maxCustomIntervals} onClick={() => changeRows([...rows, firstInterval])}>Add interval</button></section><section><h2>Workout summary</h2>
+      <p>Use up to {maxCustomIntervals} intervals and {maxWorkoutMs / 3600000} hours total.</p>
+      {totalMs > maxWorkoutMs && <p role="alert">Shorten the workout to fit the total time limit.</p>}
       <p>{valid ? (totalMs / 60_000).toLocaleString(undefined, { maximumSignificantDigits: 6 }) + ' min total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>
       <button className="save-workout" disabled={!valid || !name.trim()} onClick={() => void save()}>Save workout</button>

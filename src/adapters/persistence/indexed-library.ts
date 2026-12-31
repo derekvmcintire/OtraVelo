@@ -1,4 +1,5 @@
-import { validInterval } from '../../domain/workout/custom-intervals';
+import { maxReplayBlocks, withinReplayLimits, withinWorkoutLimits } from '../../domain/workout/workout-limits';
+import { validIntervals } from '../../domain/workout/custom-intervals';
 import { validRiderSettings } from '../../domain/profile/rider-settings';
 import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
 import type { RoutePoint } from '../../domain/route/route';
@@ -29,10 +30,6 @@ function nonnegative(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
-function validDuration(value: unknown): boolean {
-  return nonnegative(value) && value > 0;
-}
-
 function validContent(value: unknown): value is LibraryContent {
   if (!object(value)) return false;
   switch (value.kind) {
@@ -45,17 +42,18 @@ function validContent(value: unknown): value is LibraryContent {
         && indexRoute(value.points).ok;
     case 'workout': {
       if (value.type === 'custom') {
-        return Array.isArray(value.intervals) && value.intervals.length > 0 && value.intervals.every(validInterval);
+        return validIntervals(value.intervals);
       }
       const selection = value.selection;
       if (selection !== undefined && !(object(selection) && nonnegative(selection.startMs)
         && Number.isSafeInteger(selection.startMs) && nonnegative(selection.endMs)
         && Number.isSafeInteger(selection.endMs) && selection.endMs > selection.startMs
-        && validVersion(selection.averagingMs) && nonnegative(selection.scalePct))) return false;
+        && validVersion(selection.averagingMs) && nonnegative(selection.scalePct)
+        && withinReplayLimits(selection.endMs - selection.startMs, selection.averagingMs))) return false;
       return value.type === 'replay' && validId(value.sourceId) && (('routeId' in value || 'routeVersion' in value)
           ? validId(value.routeId) && validVersion(value.routeVersion) : selection !== undefined)
-        && Array.isArray(value.blocks) && value.blocks.length > 0 && value.blocks.every(block =>
-          object(block) && validDuration(block.durationMs)
+        && withinWorkoutLimits(value.blocks, maxReplayBlocks) && value.blocks.every(block =>
+          object(block)
           && (block.targetW === null || nonnegative(block.targetW)));
     }
     default:
