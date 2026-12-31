@@ -1,3 +1,4 @@
+import { withinReplayLimits } from './workout-limits';
 import { maxPowerHoldMs } from '../power/power-trace';
 
 const defaultBlockDurationMs = 30_000;
@@ -66,7 +67,7 @@ export function scaleRemainingBlocks(
 
 type ReplayResult =
   | { readonly ok: true; readonly value: readonly ReplayBlock[] }
-  | { readonly ok: false; readonly error: { readonly code: 'invalid-replay-timing' | 'invalid-block-duration' } };
+  | { readonly ok: false; readonly error: { readonly code: 'invalid-replay-timing' | 'invalid-block-duration' | 'workout-too-large' } };
 
 function timerRunning(type: string | number | null): boolean | null {
   switch (type) {
@@ -114,6 +115,10 @@ export function generateReplayBlocks(
   if (!Number.isSafeInteger(startWindow) || !Number.isSafeInteger(endWindow)
     || startWindow < firstTimestampMs || endWindow > lastTimestampMs || startWindow >= endWindow) {
     return { ok: false, error: { code: 'invalid-replay-timing' } };
+  }
+
+  if (!withinReplayLimits(endWindow - startWindow, blockDurationMs)) {
+    return { ok: false, error: { code: 'workout-too-large' } };
   }
 
   const timerEvents = source.timerEvents.flatMap(({ type, timestampMs }) => {

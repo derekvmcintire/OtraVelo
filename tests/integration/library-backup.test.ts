@@ -142,3 +142,28 @@ it('rejects corruption, unsupported versions and inconsistent references before 
   expect(value(await db.list())).toHaveLength(2);
   from.close(); db.close();
 });
+
+it('keeps the existing workout when saved or restored definitions exceed preview limits', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await db.save('keep', 'My workout', 0, plan));
+  const envelope = JSON.parse(await value(await db.backup.exportFile()).text());
+  const data = JSON.parse(envelope.data);
+  const huge = { ...plan, intervals: [{ ...plan.intervals[0], durationMs: 1e15 * 60000 }] };
+  data.versions[0].content = huge;
+  const payload = JSON.stringify(data);
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+  const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  const file = new Blob([JSON.stringify({ ...envelope, data: payload, sha256 })]);
+  const invalid = { error: { code: 'invalid-entry' } };
+  expect(await db.backup.restoreFile(file)).toMatchObject(invalid);
+  expect(await db.save('keep', 'Huge', 1, huge)).toMatchObject(invalid);
+  value(await db.save('src', 'Source', 0, { kind: 'source', format: 'fit', bytes: new Blob(['source']) }));
+  const replay = { kind: 'workout', type: 'replay', sourceId: 'src',
+    selection: { startMs: 0, endMs: 3600000, averagingMs: 1, scalePct: 100 },
+    blocks: [{ durationMs: 1000, targetW: 100 }] } as const;
+  expect(await db.save('bad', 'Replay', 0, replay)).toMatchObject(invalid);
+  expect(await db.save('bad', 'Replay', 0, { ...replay, selection: { ...replay.selection, averagingMs: 30000 },
+    blocks: Array(10001).fill(replay.blocks[0]) })).toMatchObject(invalid);
+  expect(value(await db.read('keep'))).toEqual(plan);
+  db.close();
+});

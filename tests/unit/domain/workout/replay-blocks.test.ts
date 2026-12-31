@@ -84,3 +84,19 @@ it('clips original observations at exact source offsets before averaging and kee
   });
   expect(generateReplayBlocks(source, 3000, { startMs: 3000, endMs: 2000 }).ok).toBe(false);
 });
+
+it('rejects a million-block preview before inspecting timers and supports normal averaging', () => {
+  const records = [record(0, 100), record(3_600_000, 100)];
+  expect(generateReplayBlocks({ records, get timerEvents(): never { throw new Error('unexpected work'); } }, 1).ok).toBe(false);
+  const normal = generateReplayBlocks({ records, timerEvents: [] }, 30_000);
+  expect(normal.ok && normal.value.length).toBe(120);
+});
+
+it('bounds the replay window, averaging duration and worst-case block count', () => {
+  const source = { records: [record(0, 100), record(86_400_001, 100)], timerEvents: [] };
+  for (const delta of [-1, 0, 1]) {
+    expect(generateReplayBlocks(source, 1, { startMs: 0, endMs: 10_000 + delta }).ok).toBe(delta <= 0);
+    expect(generateReplayBlocks(source, 30_000, { startMs: 0, endMs: 86_400_000 + delta }).ok).toBe(delta <= 0);
+    expect(generateReplayBlocks(source, 43_200_000 + delta, { startMs: 0, endMs: 1000 }).ok).toBe(delta <= 0);
+  }
+});

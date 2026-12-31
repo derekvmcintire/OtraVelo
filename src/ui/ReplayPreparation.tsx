@@ -6,6 +6,7 @@ import { previewReplayMetrics } from '../application/workout/replay-preview';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import type { RiderSettings } from '../domain/profile/rider-settings';
 import { generateReplayBlocks, scaleReplayBlocks } from '../domain/workout/replay-blocks';
+import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs, withinReplayLimits } from '../domain/workout/workout-limits';
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
 import { RouteTrace } from './RouteTrace';
@@ -65,7 +66,10 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
       <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       <label>Power scale (%)<input type="number" min="0" step="any" value={scale} onChange={e => setScale(e.target.value)} /></label>
     </div>
-    {preview ? <><small>Planned power · 0–{preview.peak.toFixed(0)} W</small><svg role="img" aria-label="Planned power over workout time" viewBox="0 0 600 80">
+    {!withinReplayLimits(endMs - startMs, averagingMs) && averagingMs > 0 && endMs > startMs
+      ? <p role="alert">Choose up to {maxWorkoutMs / 3600000} hours with an averaging time up to {maxIntervalMs / 3600000} hours.
+        Increase averaging or shorten the window to stay within {maxReplayBlocks} blocks.</p>
+      : preview ? <><small>Planned power · 0–{preview.peak.toFixed(0)} W</small><svg role="img" aria-label="Planned power over workout time" viewBox="0 0 600 80">
       <path d={preview.path} fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       <div className="course-stats">
         <span>Workout time<strong>{preview.durationMs / 1000} s</strong></span>
