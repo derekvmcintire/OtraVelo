@@ -14,3 +14,8 @@ it('bounds custom rows, individual durations and totals while preserving fractio
   expect(validIntervals([{ ...row, durationMs: 1e15 * 60000 }])).toBe(false);
   expect(() => previewReplayMetrics([{ durationMs: 1e15 * 60000, targetW: 100 }], null)).toThrow(RangeError);
 });
+
+it('permits exact watt targets independently of the builder spinner increment', () => {
+  const valid = (target: number) => validIntervals([{ unit: 'watts', target, durationMs: 60000 }]);
+  expect([0, 100, 125, 135, -1].map(valid)).toEqual([true, true, true, true, false]);
+});
