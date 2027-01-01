@@ -1,4 +1,4 @@
-import type { RecordedActivity, RecordedRideSample, RecordedTimerEvent } from '../../application/ports/recorded-activity';
+import { summarizeDistance, type RecordedActivity, type RecordedRideSample, type RecordedTimerEvent } from '../../application/ports/recorded-activity';
 import type { RideCheckpoint, RideJournal } from '../../application/ports/ride-journal';
 import { request, transact } from './indexed-transaction';
 
@@ -14,6 +14,9 @@ function timing(value: unknown): value is RideCheckpoint['timing'] {
 export function validCheckpoint(value: unknown): value is RideCheckpoint {
   return object(value) && typeof value.sessionId === 'string' && value.sessionId.length > 0
     && finite(value.revision) && Number.isSafeInteger(value.revision) && value.revision >= 1
+    && (value.distanceSummary === undefined || value.distanceSummary === null
+      || (object(value.distanceSummary) && finite(value.distanceSummary.distanceM)
+        && value.distanceSummary.distanceM >= 0 && typeof value.distanceSummary.incomplete === 'boolean'))
     && (value.status === 'recording' || value.status === 'completed' || value.status === 'recovered') && timing(value.timing);
 }
 function sample(value: unknown): value is RecordedRideSample {
@@ -50,7 +53,12 @@ export function indexedRideJournal(db: IDBDatabase): RideJournal {
       if ((previous?.revision ?? 0) !== revision || (previous && previous.status !== 'recording')) return conflict;
       if (previous && (previous.timing.startedAtUtcMs !== times.startedAtUtcMs || previous.timing.startedAtMs !== times.startedAtMs
         || previous.timing.endedAtMs > times.endedAtMs || previous.timing.activeDurationMs > times.activeDurationMs)) return invalid;
-      const next: RideCheckpoint = { sessionId: id, revision: revision + 1, status: complete ? 'completed' : 'recording', timing: times };
+      // A delta alone cannot summarize the earlier chunks of a legacy ride.
+      const next: RideCheckpoint = {
+        sessionId: id, revision: revision + 1, status: complete ? 'completed' : 'recording', timing: times,
+        ...(!previous || previous.distanceSummary !== undefined
+          ? { distanceSummary: summarizeDistance(samples, previous?.distanceSummary) } : {}),
+      };
       await request(tx.objectStore('rideChunks').add({ sessionId: id, revision: next.revision, samples, timerEvents }));
       await request(rides.put(next));
       return { ok: true, value: next };

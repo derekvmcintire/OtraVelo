@@ -1,4 +1,4 @@
-import type { RecordedActivity } from './recorded-activity';
+import type { DistanceSummary, RecordedActivity } from './recorded-activity';
 import type { LibraryResult } from './library-result';
 
 export type JournalStatus = 'recording' | 'completed' | 'recovered';
@@ -6,6 +6,8 @@ export interface RideCheckpoint {
   readonly sessionId: string;
   readonly revision: number;
   readonly status: JournalStatus;
+  /** Absent on legacy rides, null until the first sample. */
+  readonly distanceSummary?: DistanceSummary | null;
   readonly timing: Omit<RecordedActivity, 'samples' | 'timerEvents'>;
 }
 

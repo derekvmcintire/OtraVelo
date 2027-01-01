@@ -1,5 +1,5 @@
 import type { LibraryContent, LibraryItem, LibraryRepository, LibraryResult } from '../../application/ports/library';
-import type { RecordedActivity } from '../../application/ports/recorded-activity';
+import { summarizeDistance, type RecordedActivity } from '../../application/ports/recorded-activity';
 import type { RideCheckpoint } from '../../application/ports/ride-journal';
 import { validRiderProfile, validRiderSettings } from '../../domain/profile/rider-settings';
 import { validCheckpoint, validChunk } from './indexed-ride-journal';
@@ -100,6 +100,10 @@ function validTimeline(ride: RideCheckpoint, chunks: Chunk[]): boolean {
     || !Number.isFinite(profile.rollingResistanceRatio) || profile.rollingResistanceRatio <= 0)) return false;
   const elapsedMs = endedAtMs - startedAtMs;
   const samples = chunks.flatMap(chunk => chunk.samples);
+  if (ride.distanceSummary !== undefined) {
+    const summary = summarizeDistance(samples);
+    if (summary?.distanceM !== ride.distanceSummary?.distanceM || summary?.incomplete !== ride.distanceSummary?.incomplete) return false;
+  }
   const events = chunks.flatMap(chunk => chunk.timerEvents);
   if (events[0]?.type !== 'start' || events[0].wallOffsetMs !== 0) return false;
   // Recovery closes an unfinished timer at the last durable checkpoint.

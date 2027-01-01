@@ -66,9 +66,9 @@ it('checks sample and timer order across revisions before replacing any store', 
     timerEvents: [{ type: 'start', wallOffsetMs: 0, sampleCount: 0 }, { type: 'stop', wallOffsetMs: 500, sampleCount: 2 }] };
   const last = { sessionId: 'ride', revision: 2, samples: [sample(900, 1400)],
     timerEvents: [{ type: 'start', wallOffsetMs: 1000, sampleCount: 2 }, { type: 'stop', wallOffsetMs: 1500, sampleCount: 3 }] };
-  async function backup(chunk: unknown, status = 'completed', extra = {}): Promise<Blob> {
+  async function backup(chunk: unknown, status = 'completed', extra = {}, distanceSummary?: unknown): Promise<Blob> {
     const data = JSON.stringify({ items: [], settings: [], versions: [], rideChunks: [chunk, first],
-      rides: [{ sessionId: 'ride', revision: 2, status, timing: { ...timing, ...extra } }] });
+      rides: [{ sessionId: 'ride', revision: 2, status, distanceSummary, timing: { ...timing, ...extra } }] });
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
     const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
     return new Blob([JSON.stringify({ format: 'otravelo-library', version: 1, data, sha256 })]);
@@ -88,6 +88,7 @@ it('checks sample and timer order across revisions before replacing any store', 
       backup({ ...last, timerEvents: [start, { ...stop, wallOffsetMs: 1300 }] }),
       backup({ ...last, timerEvents: [start] }),
       backup({ ...last, samples: [{ ...last.samples[0], routePosition: { ...position, latitudeDeg: 91 } }] }),
+      backup(last, 'completed', {}, { distanceM: 5, incomplete: false }),
       backup(last, 'completed', { startedAtUtcMs: 1e20 }),
       backup(last, 'completed', { startedAtUtcMs: -1e20 }),
       backup(last, 'completed', { profileSnapshot: { ...profile, riderMassKg: -1 } }),
