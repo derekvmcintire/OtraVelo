@@ -6,6 +6,7 @@ import { resolveIntervals, validInterval, validIntervals } from '../domain/worko
 import { maxCustomIntervals, maxIntervalMs, maxWorkoutMs } from '../domain/workout/workout-limits';
 import type { WorkoutInterval } from '../domain/workout/custom-intervals';
 import { RiderSettingsPage } from './RiderSettingsPage';
+import { appendCopy, moveInterval } from './interval-order';
 import './interval-builder.css';
 import { WorkoutPowerProfile } from './WorkoutPowerProfile';
 
@@ -23,6 +24,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   const [ftpW, setFtpW] = useState(initialFtpW);
   const [editingProfile, setEditingProfile] = useState<SavedSettings | null>();
   const [message, setMessage] = useState('');
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dropAt, setDropAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const reader = createSettingsReader(library.loadSettings);
@@ -47,10 +50,17 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
   function edit(index: number, change: Partial<WorkoutInterval>): void {
     changeRows(rows.map((row, i) => i === index ? { ...row, ...change } : row));
   }
-  function move(index: number, delta: number): void {
-    const next = [...rows];
-    [next[index], next[index + delta]] = [next[index + delta], next[index]];
-    changeRows(next);
+  function move(from: number, to: number): void {
+    if (from !== to) changeRows(moveInterval(rows, from, to));
+  }
+  function endDrag(): void {
+    setDragFrom(null);
+    setDropAt(null);
+  }
+  function copy(index: number): void {
+    const next = appendCopy(rows, index);
+    if (next) changeRows(next);
+    else setMessage('Cannot copy. Check interval values and workout limits.');
   }
   async function open(id: string): Promise<void> {
     const item = items.find(row => row.id === id);
@@ -121,7 +131,26 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     {refreshFailed && <p role="alert">Could not refresh rider settings. Return to this tab to retry.</p>}
     <h2>Power profile</h2>
     {valid && <WorkoutPowerProfile blocks={blocks} />}
-    <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
+    <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}
+      className={dropAt === index ? 'drop-target' : undefined}
+      onDragOver={event => {
+        if (dragFrom === null) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setDropAt(index);
+      }}
+      onDrop={event => {
+        if (dragFrom === null) return;
+        event.preventDefault();
+        move(dragFrom, index);
+        endDrag();
+      }}>
+      <span className="interval-grip" draggable={!busy} title="Drag to reorder" onDragEnd={endDrag}
+        onDragStart={event => {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('application/x-workout-interval', String(index));
+          setDragFrom(index);
+        }}>⠿</span>
       <div className="interval-fields">
         <label>Duration (min)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 60_000 : ''}
           onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 60_000 })} /></label>
@@ -135,9 +164,9 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W'
           : row.unit === 'percent-ftp' && ftpW === null ? 'FTP required' : '—'}</strong>
       </div><div className="row-actions">
-        <button disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
-        <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
-        <button disabled={rows.length >= maxCustomIntervals || (ftpW === null && row.unit === 'percent-ftp')} onClick={() => changeRows([...rows.slice(0, index + 1), { ...row }, ...rows.slice(index + 1)])}>Copy</button>
+        <button disabled={index === 0} onClick={() => move(index, index - 1)}>Move up</button>
+        <button disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}>Move down</button>
+        <button disabled={rows.length >= maxCustomIntervals || totalMs + row.durationMs > maxWorkoutMs || (ftpW === null && row.unit === 'percent-ftp')} onClick={() => copy(index)}>Copy</button>
         <button onClick={() => changeRows(rows.filter((_, i) => i !== index))}>Delete</button>
       </div>
       {!validInterval(row) && <span role="alert">Enter a duration above zero and up to {maxIntervalMs / 60000} minutes, and a nonnegative target.</span>}

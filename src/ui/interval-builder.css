@@ -10,6 +10,8 @@ body:has(.interval-builder) { background: var(--ov-surface); }
 .interval-builder ol { padding: 0; counter-reset: step; }
 .interval-builder li { counter-increment: step; margin-bottom: .7rem; align-items: center; justify-content: space-between; }
 .interval-builder li::before { content: counter(step,decimal-leading-zero); }
+.interval-builder .interval-grip { cursor: grab; font-size: 1.25rem; padding: .3rem; user-select: none; }
+.interval-builder .drop-target { outline: 2px solid var(--ov-accent); outline-offset: .2rem; }
 .interval-builder button { cursor: pointer; }
 .interval-builder button:disabled { opacity: .55; cursor: default; }
 .interval-builder .save-workout { background: var(--ov-accent); color: var(--ov-accent-text); width: 100%; font-weight: 700; }
