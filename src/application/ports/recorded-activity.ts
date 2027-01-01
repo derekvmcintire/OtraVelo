@@ -1,3 +1,4 @@
+import type { RideLap } from '../../domain/session/ride-laps';
 import type { RiderProfile } from '../../domain/profile/rider-settings';
 import type { RouteCursor } from '../../domain/route/route-cursor';
 
@@ -25,6 +26,7 @@ export interface RecordedTimerEvent {
 }
 
 export interface RecordedActivity {
+  readonly lapBreakdown?: { readonly version: 1; readonly laps: readonly RideLap[] };
   readonly profileSnapshot?: RiderProfile & {
     readonly presetVersion: number;
     readonly dragAreaM2: number;

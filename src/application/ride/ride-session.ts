@@ -18,7 +18,7 @@ type RideObservation = Omit<RideSample, 'plannedTargetW'>;
 
 export interface RideSessionController<Sample extends RideObservation = RideSample> {
   dispatch(event: RideSessionEvent): RideSession;
-  recordSample(sample: Sample): void;
+  recordSample(sample: Sample): RideSession;
   getRecordedActivity(): RecordedActivity | null;
   getRecordingSince(sampleCount: number, eventCount: number): RecordedActivity | null;
 }
@@ -111,7 +111,7 @@ function createRecordingController<Sample extends RideObservation>(
   return {
     dispatch,
     recordSample(sample) {
-      if (session.phase !== 'active' || start === null) return;
+      if (session.phase !== 'active' || start === null) return session;
 
       dispatch({ type: 'tick' });
       samples.push({
@@ -120,6 +120,7 @@ function createRecordingController<Sample extends RideObservation>(
         activeOffsetMs: session.activeElapsedMs,
         wallOffsetMs: lastEventMs - start.startedAtMs,
       });
+      return session;
     },
     getRecordedActivity: () => recordedActivity,
     getRecordingSince(sampleCount, eventCount) {

@@ -149,3 +149,17 @@ it('excludes a fractional pause and rejects a full second of excess active time'
   expect(await db.journal.append('invalid', 0, invalid, true)).toMatchObject({ error: { code: 'invalid-entry' } });
   db.close();
 });
+
+it('accepts legacy timing and rejects inconsistent lap snapshots', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  const delta = { startedAtMs: 0, startedAtUtcMs: 1000, endedAtMs: 1000, activeDurationMs: 1000,
+    samples: [], timerEvents: [] };
+  const lap = { number: 1, durationMs: 1000, averagePowerW: 0 };
+  for (const invalid of [{ ...lap, durationMs: 999 }, { ...lap, number: 2 }, { ...lap, averagePowerW: -1 }]) {
+    expect(await db.journal.append('legacy', 0, { ...delta, lapBreakdown: { version: 1, laps: [invalid] } }, true))
+      .toMatchObject({ error: { code: 'invalid-entry' } });
+  }
+  value(await db.journal.append('legacy', 0, delta, true));
+  expect(value(await db.journal.read('legacy')).activity.lapBreakdown).toBeUndefined();
+  db.close();
+});

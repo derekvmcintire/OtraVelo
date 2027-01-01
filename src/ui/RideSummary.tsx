@@ -119,6 +119,13 @@ export function RideSummary({ activity, history, name, recovered, actions, child
       <div><dt>Training stress score</dt><dd>{value(metrics.trainingStressScore, 0)}</dd></div>
     </dl>
     {children}
+    {!!activity.lapBreakdown?.laps.length && <table className="ride-laps">
+      <caption>Laps</caption>
+      <thead><tr><th>Lap</th><th>Active time</th><th>Average measured power</th></tr></thead>
+      <tbody>{activity.lapBreakdown.laps.map(lap => <tr key={lap.number}>
+        <th scope="row">{lap.number}</th><td>{rideDuration(lap.durationMs)}</td><td>{value(lap.averagePowerW, 0, ' W')}</td>
+      </tr>)}</tbody>
+    </table>}
     {activity.samples.length > 0 && <ActivityCharts activity={activity} />}
     <div className="ride-options">
       {actions}

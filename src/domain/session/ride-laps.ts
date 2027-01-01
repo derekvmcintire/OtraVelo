@@ -12,6 +12,7 @@ export function createRideLaps(): {
   advance(activeMs: number, previousPowerW: number | null): void;
   finish(endRide: boolean): void;
   snapshot(): RideLaps;
+  recorded(): readonly RideLap[];
 } {
   let number = 1;
   let startMs = 0;
@@ -19,7 +20,7 @@ export function createRideLaps(): {
   let coveredMs = 0;
   let energyWms = 0;
   let ended = false;
-  let previous: RideLap | null = null;
+  const completed: RideLap[] = [];
 
   function current(): RideLap {
     return { number, durationMs: elapsedMs - startMs, averagePowerW: coveredMs ? energyWms / coveredMs : null };
@@ -35,7 +36,7 @@ export function createRideLaps(): {
     },
     finish(endRide) {
       if (elapsedMs > startMs) {
-        previous = current();
+        completed.push(current());
         number++;
         startMs = elapsedMs;
         coveredMs = 0;
@@ -43,6 +44,7 @@ export function createRideLaps(): {
       }
       ended = endRide;
     },
-    snapshot: () => ({ current: ended ? null : current(), previous }),
+    snapshot: () => ({ current: ended ? null : current(), previous: completed.at(-1) ?? null }),
+    recorded: () => elapsedMs > startMs ? [...completed, current()] : completed.slice(),
   };
 }

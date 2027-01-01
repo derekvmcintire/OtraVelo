@@ -78,12 +78,13 @@ export function createRideDashboards(
   const profile = plan.profile ?? defaultProfile;
   const durationMs = plan.blocks?.reduce((total, block) => total + block.durationMs, 0) ?? null;
   const ride = createRideSessionController(clock, durationMs, trainer, profile);
-  const journal = recording && journalRide(recording.sessionId, clock, ride, recording.journal);
+  const laps = createRideLaps();
+  const breakdown = () => ({ version: 1 as const, laps: laps.recorded() });
+  const journal = recording && journalRide(recording.sessionId, clock, ride, recording.journal, breakdown);
   let finalSave: Promise<LibraryResult<RideCheckpoint | null>> | undefined;
   let checkpointFailed = false;
   const cursor = plan.section && createRouteCursor(plan.section);
   let session = ride.dispatch({ type: 'start' });
-  const laps = createRideLaps();
   let readings = read();
   let speedMps: number | null = 0;
   let distanceM = 0;
@@ -126,12 +127,14 @@ export function createRideDashboards(
   }
 
   function record(): void {
-    ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(blocks ?? [], session),
+    const recorded = ride.recordSample({ ...readings, observedAtMs: clock.nowMs(), plannedTargetW: plannedTargetAt(blocks ?? [], session),
       cumulativeDistanceM: distanceM, routePosition: cursor?.current() });
+    // The recorder timestamps the sample after the motion tick.
+    laps.advance(recorded.activeElapsedMs, readings.selectedPowerW);
   }
 
-  function capture(): Promise<LibraryResult<RideCheckpoint | null>> | undefined {
-    return journal?.capture(session.phase).then(result => {
+  function capture(split = false): Promise<LibraryResult<RideCheckpoint | null>> | undefined {
+    return journal?.capture(session.phase, split).then(result => {
       checkpointFailed = !result.ok;
       return result;
     });
@@ -174,11 +177,12 @@ export function createRideDashboards(
     if (selectedMode === 'erg' && session.workout?.status === 'complete') selectedMode = 'uncontrolled';
   }
 
-  function tick(): DashboardSnapshot {
+  function tick(split = false): DashboardSnapshot {
     if (session.phase === 'active') {
       advanceMotion();
       record();
-      void capture();
+      if (split) laps.finish(false);
+      void capture(split);
       updateTrainer();
     } else if (session.phase === 'paused' && checkpointFailed) {
       void capture();
@@ -203,14 +207,8 @@ export function createRideDashboards(
       }
       return snapshot();
     },
-    tick,
-    markLap() {
-      if (session.phase === 'active') {
-        tick();
-        laps.finish(false);
-      }
-      return snapshot();
-    },
+    tick: () => tick(),
+    markLap: () => tick(true),
     togglePause() {
       if (session.phase === 'active') {
         advanceMotion();
@@ -270,7 +268,10 @@ export function createRideDashboards(
       if (session.phase === 'finalizing' && retry) finalSave = capture();
       return finalSave ?? Promise.resolve({ ok: false, error: { code: 'invalid-entry' } });
     },
-    getRecordedActivity: ride.getRecordedActivity,
+    getRecordedActivity() {
+      const activity = ride.getRecordedActivity();
+      return activity && { ...activity, lapBreakdown: breakdown() };
+    },
   };
 }
 
