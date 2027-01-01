@@ -7,7 +7,7 @@ import { createManualClock } from '../../src/adapters/manual-clock';
 import { openIndexedLibrary } from '../../src/adapters/persistence/indexed-library';
 import { createReplayRideSessionController, summarizeRecordedPower } from '../../src/application/ride/ride-session';
 import { bikePhysicsPresets } from '../../src/domain/physics/virtual-speed';
-import { defaultPreferences } from '../../src/domain/profile/rider-settings';
+import { defaultProfile, defaultPreferences } from '../../src/domain/profile/rider-settings';
 import type { RiderSettings } from '../../src/domain/profile/rider-settings';
 import type { LibraryResult } from '../../src/application/ports/library';
 
@@ -68,7 +68,7 @@ it('refreshes targets across two connections and freezes the launched bike and p
   value(await first.saveSettings(settings, 0));
   const preview = value((await reader.refresh())!)!;
   expect(resolveIntervals(intervals, preview.settings.profile.ftpW).map(b => b.targetW)).toEqual([220, 177]);
-  const profile = { ...settings.profile, ftpW: 300, bikeType: 'gravel' as const, riderMassKg: 80 };
+  const profile = { ...settings.profile, ftpW: 300, dragAreaM2: 0.27, bikeType: 'gravel' as const, riderMassKg: 80 };
   value(await other.saveSettings({ ...settings, profile }, 1));
   const latest = value((await reader.refresh())!)!;
   expect(latest.revision).not.toBe(preview.revision);
@@ -81,7 +81,7 @@ it('refreshes targets across two connections and freezes the launched bike and p
   expect(resolveIntervals(intervals, cleared.settings.profile.ftpW).map(b => b.targetW)).toEqual([null, 177]);
   expect(ride.tick().targetW).toBe(264);
   ride.end();
-  expect(ride.getRecordedActivity()?.profileSnapshot).toMatchObject({ ...profile, ...bikePhysicsPresets.gravel });
+  expect(ride.getRecordedActivity()?.profileSnapshot).toMatchObject({ ...profile, rollingResistanceRatio: bikePhysicsPresets.gravel.rollingResistanceRatio });
   first.close(); other.close();
 });
 
@@ -135,5 +135,19 @@ it('stores terrain difficulty through 200% and rejects invalid replacements', as
       .toMatchObject({ error: { code: 'invalid-entry' } });
   }
   expect(value(await db.loadSettings())?.settings.preferences.free.difficultyPct).toBe(200);
+  db.close();
+});
+
+it('saves one change without FTP and rejects invalid drag areas', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  const profile = { ...defaultProfile, riderMassKg: 73 };
+  value(await db.saveSettings({ profile, preferences: defaultPreferences }, 0));
+  for (const dragAreaM2 of [0, -1, NaN, Infinity]) {
+    expect(await db.saveSettings({ ...settings, profile: { ...profile, dragAreaM2 } }, 1))
+      .toMatchObject({ error: { code: 'invalid-entry' } });
+  }
+  expect(value(await db.loadSettings())?.settings.profile).toEqual({
+    riderMassKg: 73, bikeMassKg: 9, units: 'metric', bikeType: 'road', ftpW: null,
+  });
   db.close();
 });

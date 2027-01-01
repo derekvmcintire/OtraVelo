@@ -38,6 +38,8 @@ it('uses rider units for the profile and gain and preserves controls without ele
     segments: [segment], imperial: true, onRide() {},
   }));
   const markup = render(route([0, 100, 0]));
+  expect(markup).not.toMatch(/Starting (course|trainer) grade/);
+  expect(markup).toContain('Terrain difficulty');
   expect(markup).toContain('0.62 mi');
   expect(markup).toContain('Elevation 0 ft – 328 ft');
   expect(markup).toContain('Elevation gain<strong>328 ft');

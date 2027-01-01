@@ -10,10 +10,6 @@ import { elevationText, RouteCrop, distanceUnit, type Bounds } from './RouteCrop
 import { RouteTrace } from './RouteTrace';
 import './free-ride-preparation.css';
 
-function gradeText(gradeRatio: number | null): string {
-  return gradeRatio === null ? 'Unavailable' : (gradeRatio * 100).toFixed(1) + '%';
-}
-
 function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, onRide }: {
   route: Route; imperial: boolean; difficultyPct: number; onDifficultyChange: (value: number) => void;
   onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
@@ -27,7 +23,7 @@ function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, o
     <div className="course-trace"><RouteTrace segments={prepared.ok
       ? [{ points: routeSectionPoints(prepared.value.section) }] : [route]} /></div>
     <RouteCrop course={route} bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} /></div>
-    <div><h3>Ride setup</h3><p>Ride at your own pace. Without a compatible trainer or course grade, you ride uncontrolled.</p>
+    <div><h3>Free ride</h3><p>Ride at your own pace. Without a compatible trainer or course grade, you ride uncontrolled.</p>
     <div className="free-ride-fields">
       <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max={maxDifficultyPct} step="any"
         value={difficultyPct} onChange={event => onDifficultyChange(event.target.valueAsNumber)} /></label>
@@ -35,8 +31,6 @@ function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, o
     {prepared.ok ? <div className="course-stats" aria-live="polite">
       <span>Selected distance<strong>{(prepared.value.section.lengthM / unit.divisor).toFixed(1)} {unit.label}</strong></span>
       <span>Elevation gain<strong>{elevationText(prepared.value.elevationGainM, imperial)}</strong></span>
-      <span>Starting course grade<strong>{gradeText(prepared.value.simulationGradeRatio)}</strong></span>
-      <span>Starting trainer grade in Terrain mode<strong>{gradeText(prepared.value.trainerTarget?.gradeRatio ?? null)}</strong></span>
     </div> : <p role="alert">Select an end after the start within the course segment.</p>}
     {prepared.ok && <div className="ride-options"><button onClick={() => onRide({ section: prepared.value.section, difficultyPct })}>Start Ride</button></div>}
     </div>

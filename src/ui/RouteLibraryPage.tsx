@@ -177,11 +177,13 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
       </aside>
       <section aria-label="Route preview">{!page && <small>Selected route</small>}<h2>{selected.name}</h2>
         {configuring && preview ? <div className="route-configuration">
-          <label>Ride type <select value={rideType} onChange={event => { location.hash = routeLink(selected.id, event.target.value); }}>
-            <option value="free" disabled={!preview.options.freeRide}>Free ride</option>
-            <option value="replay" disabled={!preview.options.replay}>Power replay</option>
-            <option value="custom" disabled={!preview.options.freeRide}>Custom workout</option>
-          </select></label>
+          <fieldset className="ride-types">
+            <legend>Ride setup</legend>
+            {Object.entries({ free: 'Free ride', replay: 'Power replay', custom: 'Custom workout' }).map(([type, label]) =>
+              <label key={type}><input type="radio" name="rideType" value={type} checked={rideType === type}
+                disabled={type === 'replay' ? !preview.options.replay : !preview.options.freeRide}
+                onChange={() => { location.hash = routeLink(selected.id, type); }} />{label}</label>)}
+          </fieldset>
           {!preview.options.replay && <p>Power replay requires recorded power.</p>}
           {!preview.options.freeRide && <p>Free rides and custom workouts require course geometry.</p>}
           {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?

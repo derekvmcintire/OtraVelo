@@ -76,7 +76,8 @@ function createRecordingController<Sample extends RideObservation>(
   trainer?: TrainerCoordinator,
   profile?: RiderProfile,
 ): RideSessionController<Sample> {
-  const snapshot = profile && { ...profile, ...bikePhysicsPresets[profile.bikeType], presetVersion: bikePhysicsPresetVersion };
+  const snapshot = profile && { ...profile, ...bikePhysicsPresets[profile.bikeType],
+    dragAreaM2: profile.dragAreaM2 ?? bikePhysicsPresets[profile.bikeType].dragAreaM2, presetVersion: bikePhysicsPresetVersion };
   let session = prepareRideSession(workoutDurationMs);
   let lastEventMs = recordingTimeMs(clock);
   let start: Pick<RecordedActivity, 'startedAtMs' | 'startedAtUtcMs'> | null = null;
