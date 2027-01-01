@@ -4,6 +4,7 @@ import { maxPowerHoldMs } from '../power/power-trace';
 const defaultBlockDurationMs = 30_000;
 
 interface ReplayRecord {
+  readonly distanceM?: number | null;
   readonly timestampMs: number | null;
   readonly powerW: number | null;
   readonly speedMps: number | null;

@@ -56,6 +56,10 @@ The build writes the static application to `dist/`. ESLint enforces source-layer
 
 To verify the installed app in Chrome, build first and run `node tools/check-offline.mjs`. It uses two temporary profiles and a local preview server. Set `OTRAVELO_CHROME_PATH` if Chrome is installed outside its standard macOS path.
 
+## Crop Route
+
+Drag Start and Finish or enter distances in your preferred units. Free rides and custom workouts use the selected course section. Power replay maps distance to elapsed time between FIT records and updates the power estimates. If the distance counter resets, lacks endpoints or shows no travel, select elapsed seconds instead. The preview scales the selection to the GPS track length. Cropping leaves the imported file unchanged.
+
 ## Workout limits
 
 A workout or selected replay window can span up to 24 hours. Each interval or averaging period can last up to 12 hours. The builder supports 500 editable intervals, including fractional minutes. Replays support 10,000 blocks, counting a final partial block. The estimate uses the whole selected window before removing pauses. Increase the averaging time or shorten the window to reduce the count.

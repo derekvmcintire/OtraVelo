@@ -4,7 +4,6 @@ import type { ReactElement } from 'react';
 import type { PairingSession } from '../application/devices/pairing-session';
 import type { DashboardPlan, RideDashboards } from '../application/ride/ride-dashboards';
 import type { RideHistory } from '../application/ride/ride-history';
-import { createRouteSection } from '../domain/route/route';
 import { DeviceControl } from './DevicesPage';
 import { LibraryHeader } from './LibraryHeader';
 import { RideDashboard } from './RideDashboard';
@@ -185,14 +184,12 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
           {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?
             <ReplayPreparation key={selected.id}
           segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
-          onRide={blocks => {
-            const route = preview.segments[0];
-            const section = route && createRouteSection(route, 0, route.lengthM);
-            startRide({ name: selected.name, blocks, section: section?.ok ? section.value : null, profile: settings?.profile,
+          onRide={(blocks, section) => {
+            startRide({ name: selected.name, blocks, section, profile: settings?.profile,
               mode: settings?.preferences.replay.mode, difficultyPct: settings?.preferences.free.difficultyPct });
           }} /> : rideType === 'custom' ? <RouteWorkoutPreparation key={selected.id}
             segments={preview.segments} settings={settings} library={library} onRide={startRide} />
-          : <FreeRidePreparation key={selected.id}
+          : <FreeRidePreparation imperial={settings?.profile.units === 'imperial'} key={selected.id}
             segments={preview.segments} difficultyPct={settings?.preferences.free.difficultyPct}
             onRide={plan => startRide({ ...plan, name: selected.name, blocks: null, profile: settings?.profile,
               mode: settings?.preferences.free.mode })} />}

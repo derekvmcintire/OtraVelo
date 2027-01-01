@@ -47,7 +47,7 @@ export function RouteWorkoutPreparation({ library, segments, settings, onRide }:
         {choices?.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
       </select></label>
       <WorkoutPowerProfile blocks={blocks} />
-      <WorkoutStart blocks={blocks}><CourseSectionPicker segments={segments} startLabel="Start Ride" onRide={section => onRide({
+      <WorkoutStart blocks={blocks}><CourseSectionPicker imperial={settings?.profile.units === 'imperial'} segments={segments} startLabel="Start Ride" onRide={section => onRide({
         name: selected.name, section, blocks, profile: settings?.profile, mode: settings?.preferences.custom.mode,
         difficultyPct: settings?.preferences.free.difficultyPct,
       })} /></WorkoutStart>
