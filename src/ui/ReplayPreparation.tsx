@@ -19,7 +19,7 @@ import { elevationText, RouteCrop, type Bounds } from './RouteCrop';
 
 export function ReplayPreparation({ segments, source, entry, library, settings, onRide }: {
   segments: readonly Route[]; source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
-  onRide: (blocks: readonly ReplayBlock[], section: RouteSection | null, difficultyPct: number) => void;
+  onRide: (blocks: readonly ReplayBlock[], section: RouteSection | null, difficultyPct: number, mode: 'erg' | 'terrain') => void;
 }): ReactElement {
   const spanMs = (source.records.at(-1)?.timestampMs ?? 0) - (source.records[0]?.timestampMs ?? 0);
   const initial = settings?.preferences.replay ?? defaultPreferences.replay;
@@ -33,7 +33,7 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
     return sum === null || gain === null ? null : sum + gain;
   }, sections.length ? 0 : null);
   const [draftAveraging, setAveraging] = useState<string>();
-  const { valid, controls, scalePct, difficultyPct } = useWorkoutSetup('replay', settings);
+  const { controlMode, valid, controls, scalePct, difficultyPct } = useWorkoutSetup('replay', settings);
   const averaging = draftAveraging ?? String(initialAverageSeconds(initial.averagingMs));
   const [name, setName] = useState(entry.name + ' replay');
   const [message, setMessage] = useState('');
@@ -90,7 +90,7 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
         <span>IF<strong>{preview.metrics.intensityFactor?.toFixed(2) ?? '—'}</strong></span>
         <span>TSS<strong>{preview.metrics.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
       </div></> : <p role="alert">Choose a valid source window with recorded power, a positive averaging time and a nonnegative scale.</p>}
-    {preview && <WorkoutStart blocks={preview.blocks}><div className="ride-options"><button onClick={() => onRide(preview.blocks, sections[0] ?? null, difficultyPct)}>Start Ride</button></div></WorkoutStart>}
+    {preview && <WorkoutStart blocks={preview.blocks}><div className="ride-options"><button onClick={() => onRide(preview.blocks, sections[0] ?? null, difficultyPct, controlMode)}>Start Ride</button></div></WorkoutStart>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>
     <p role="status">{message}</p></section></div>;

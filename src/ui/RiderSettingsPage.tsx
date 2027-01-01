@@ -3,21 +3,11 @@ import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
 import { bikePhysicsPresets } from '../domain/physics/virtual-speed';
 import { defaultProfile, defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
-import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
 import { displayWeight, kilograms } from './rider-weight';
 import './rider-settings.css';
 
 const bikeNames = { road: 'Road', tt: 'Time trial', mountain: 'Mountain', gravel: 'Gravel', track: 'Track', fat: 'Fat bike' };
-const modeNames = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
-
-function modeField(name: string, label: string, initial: ControlMode, free = false): ReactElement {
-  return <label>{label}<select name={name} defaultValue={initial}>
-    {Object.entries(modeNames).filter(([key]) => !free || key !== 'erg').map(([key, title]) =>
-      <option key={key} value={key}>{title}</option>)}
-  </select></label>;
-}
-
 export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
   library: LibraryRepository; initial: SavedSettings | null;
   onBack?: () => void; onSaved?: (saved: SavedSettings) => void;
@@ -40,13 +30,9 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
       profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: massKg,
         bikeMassKg: number('bike'), bikeType,
         ...(fields.get('drag') === '' ? {} : { dragAreaM2: number('drag') }), units: fields.get('units') },
-      preferences: {
-        replay: { ...prefs.replay, mode: fields.get('replayMode') },
-        custom: { scalePct: prefs.custom.scalePct, mode: fields.get('customMode') },
-        free: { difficultyPct: prefs.free.difficultyPct, mode: fields.get('freeMode') },
-      },
+      preferences: prefs,
     };
-    if (!validRiderSettings(settings)) { setStatus('Enter positive weights and CdA, or leave CdA blank. Check FTP and averaging.'); return; }
+    if (!validRiderSettings(settings)) { setStatus('Enter positive weights and CdA, or leave CdA blank. Check FTP.'); return; }
     setBusy(true);
     const result = await library.saveSettings(settings, revision);
     setBusy(false);
@@ -73,8 +59,8 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
           }}>
           <option value="metric">Metric</option><option value="imperial">Imperial</option>
         </select></label>
-      </fieldset>
-      <fieldset><legend>Bike profile</legend>
+      </fieldset></div>
+      <div><fieldset><legend>Bike profile</legend>
         <label>Bike weight (kg)<input required name="bike" type="number" step="any" defaultValue={profile.bikeMassKg} /></label>
         <label>Bike type<select name="type" value={bikeType}
           onChange={event => setBikeType(event.target.value as typeof bikeType)}>
@@ -85,16 +71,6 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
         <small>Preset CdA is {bikePhysicsPresets[bikeType].dragAreaM2} m². Your override applies across bike types.
           Clear it to use the selected preset.</small>
       </fieldset></div>
-      <div><fieldset><legend>Power replay</legend>
-        {modeField('replayMode', 'Replay control', prefs.replay.mode)}
-      </fieldset>
-      <fieldset><legend>Custom workout</legend>
-        {modeField('customMode', 'Workout control', prefs.custom.mode)}
-      </fieldset>
-      <fieldset><legend>Free ride</legend>
-        {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
-      </fieldset>
-      </div>
       <div><button disabled={busy}>{onSaved ? 'Save and return to workout' : 'Save settings'}</button><output aria-live="polite">{status}</output></div>
     </form>
     <LibraryBackup backup={library.backup} />

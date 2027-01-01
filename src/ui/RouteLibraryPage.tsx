@@ -189,15 +189,15 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
           {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?
             <ReplayPreparation key={selected.id}
           segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
-          onRide={(blocks, section, difficultyPct) => {
+          onRide={(blocks, section, difficultyPct, mode) => {
             startRide({ name: selected.name, blocks, section, profile: settings?.profile,
-              mode: settings?.preferences.replay.mode, difficultyPct });
+              mode, difficultyPct });
           }} /> : rideType === 'custom' ? <RouteWorkoutPreparation key={selected.id}
             segments={preview.segments} settings={settings} library={library} onRide={startRide} />
           : <FreeRidePreparation imperial={settings?.profile.units === 'imperial'} key={selected.id}
             segments={preview.segments} difficultyPct={settings?.preferences.free.difficultyPct}
             onRide={plan => startRide({ ...plan, name: selected.name, blocks: null, profile: settings?.profile,
-              mode: settings?.preferences.free.mode })} />}
+              mode: 'terrain' })} />}
           <a href={routeLink(selected.id)}>Back to route</a>
         </div> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
           <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>

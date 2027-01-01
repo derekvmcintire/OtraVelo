@@ -19,9 +19,11 @@ export function useDifficulty(initial = defaultPreferences.free.difficultyPct): 
 }
 
 export function useWorkoutSetup(mode: 'custom' | 'replay', settings: RiderSettings | null | undefined,
-  savedScalePct?: number): { valid: boolean; remember: () => void; scalePct: number; difficultyPct: number; controls: ReactElement } {
+  savedScalePct?: number): { controlMode: 'erg' | 'terrain'; valid: boolean; remember: () => void; scalePct: number; difficultyPct: number; controls: ReactElement } {
   const { values, change } = useContext(Setup);
   const [difficultyPct, setDifficulty] = useDifficulty(settings?.preferences.free.difficultyPct);
+  const [erg, setErg] = useState<boolean>();
+  const enabled = erg ?? settings?.preferences[mode].mode === 'erg';
   const [draft, setDraft] = useState<string>();
   const scalePct = values[mode] ?? savedScalePct ?? (settings?.preferences ?? defaultPreferences)[mode].scalePct;
   const valid = draft === undefined;
@@ -35,8 +37,12 @@ export function useWorkoutSetup(mode: 'custom' | 'replay', settings: RiderSettin
         } else setDraft(e.target.value);
       }} /></label>
     {!valid && <span role="alert">Enter a nonnegative power scale.</span>}
-    <label>Terrain difficulty ({difficultyPct}%)<input type="range" min="0" max={maxDifficultyPct} step="any"
-      value={difficultyPct} onChange={e => setDifficulty(e.target.valueAsNumber)} /></label>
+    <label className="erg-toggle"><input type="checkbox" checked={enabled}
+      onChange={event => setErg(event.target.checked)} />ERG · Follow power targets</label>
+    {!enabled && <label>Terrain difficulty ({difficultyPct}%)<input type="range" min="0" max={maxDifficultyPct} step="any"
+      value={difficultyPct} onChange={e => setDifficulty(e.target.valueAsNumber)} /></label>}
+    <small>{enabled ? 'ERG needs a compatible trainer.' : 'Terrain needs a compatible trainer and course grade.'}
+      {' '}Otherwise you can ride uncontrolled.</small>
   </div>;
-  return { valid, remember: () => change(mode, scalePct), scalePct, difficultyPct, controls };
+  return { controlMode: enabled ? 'erg' : 'terrain', valid, remember: () => change(mode, scalePct), scalePct, difficultyPct, controls };
 }

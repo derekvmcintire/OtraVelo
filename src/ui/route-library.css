@@ -44,3 +44,6 @@ body:has(.route-library) { margin: 0; background: #f7f8f4; }
   .route-library header { flex-wrap: wrap; gap: .25rem 1rem; padding-block: .5rem; }
   .route-library nav { flex-wrap: wrap; gap: .35rem 1rem; }
 }
+
+.course-fields label.erg-toggle { display: flex; align-items: center; gap: .4rem; cursor: pointer; }
+.course-fields .erg-toggle input { width: 1.1rem; height: 1.1rem; accent-color: #68cba0; }

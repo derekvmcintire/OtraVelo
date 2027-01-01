@@ -23,7 +23,7 @@ function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, o
     <div className="course-trace"><RouteTrace segments={prepared.ok
       ? [{ points: routeSectionPoints(prepared.value.section) }] : [route]} /></div>
     <RouteCrop course={route} bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} /></div>
-    <div><h3>Free ride</h3><p>No workout target. Ride at your own pace.</p>
+    <div><h3>Free ride</h3><p>Ride at your own pace. Without a compatible trainer or course grade, you ride uncontrolled.</p>
     <div className="free-ride-fields">
       <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max={maxDifficultyPct} step="any"
         value={difficultyPct} onChange={event => onDifficultyChange(event.target.valueAsNumber)} /></label>

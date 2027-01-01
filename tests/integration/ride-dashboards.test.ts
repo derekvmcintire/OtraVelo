@@ -279,3 +279,19 @@ function routeForGrade(gradeRatio: number) {
     ...point, elevationM: point.distanceM * gradeRatio,
   })) };
 }
+
+it('starts uncontrolled without a grade, trainer or supported workout mode', () => {
+  const clock = createManualClock();
+  const trainer = createTrainerCoordinator({ sendCommand() { throw new Error('Unexpected command'); } },
+    clock, { gradeRatio: [-0.1, 0.1] }, 500, 'fallback');
+  const flat = indexRoute(section.route.points.map(point => ({ ...point, elevationM: null })));
+  if (!flat.ok) throw new Error(flat.error.code);
+  const unknown = createRouteSection(flat.value, 20, 120);
+  if (!unknown.ok) throw new Error(unknown.error.code);
+  const read = () => ({ selectedPowerW: 150, cadenceRpm: null, heartRateBpm: null });
+  const plan = { name: 'Ride', blocks: [{ durationMs: 10000, targetW: 180 }], section, mode: 'erg' } as const;
+  for (const ride of [createRideDashboards(plan, clock, read), createRideDashboards(plan, clock, read, trainer),
+    createRideDashboards({ ...plan, section: unknown.value, mode: 'terrain' }, clock, read, trainer)]) {
+    expect(ride.snapshot()).toMatchObject({ selectedMode: 'uncontrolled', confirmedMode: 'uncontrolled', targetW: 180 });
+  }
+});

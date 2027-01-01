@@ -107,7 +107,9 @@ export function createRideDashboards(
     return session.workout?.status === 'active' ? { kind: 'intensity', valuePct: intensityPct } : null;
   }
 
-  if (!availableModes().includes(selectedMode)) selectedMode = 'uncontrolled';
+  if ((selectedMode === 'terrain' && cursor?.current().gradeRatio == null) || !availableModes().includes(selectedMode)) {
+    selectedMode = 'uncontrolled';
+  }
 
   function snapshot(): DashboardSnapshot {
     const position = cursor?.current();

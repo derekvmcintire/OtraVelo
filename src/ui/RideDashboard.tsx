@@ -135,6 +135,10 @@ export function RideDashboard({ plan, ride, metrics, onEnd }: {
     <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
+      {selectedMode === 'uncontrolled' && confirmedMode === 'uncontrolled' &&
+        (plan.mode === 'terrain' || (plan.mode === 'erg' && session.workout?.status === 'active')) &&
+        !availableModes.includes(plan.mode) && <p role="status">{plan.mode === 'terrain' && snapshot.gradeRatio === null
+          ? 'No course grade. Riding uncontrolled.' : 'Trainer unavailable or unsupported. Riding uncontrolled.'}</p>}
       {snapshot.terrainGradeUnconfirmed && <p role="status">Requested terrain grade unconfirmed. Check trainer limits and connection.</p>}
       {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
