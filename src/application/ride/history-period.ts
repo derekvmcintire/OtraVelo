@@ -1,4 +1,4 @@
-import { recordedDistanceM } from '../ports/recorded-activity';
+import { summarizeDistance } from '../ports/recorded-activity';
 import type { RideCheckpoint, RideJournal } from '../ports/ride-journal';
 
 export type HistoryPeriod = 'week' | 'month' | 'year';
@@ -25,15 +25,13 @@ export async function historyTotals(rows: readonly RideCheckpoint[], range: Peri
     if (row.status === 'recording' || start < range.startMs || start >= range.endMs) continue;
     totals.count++;
     totals.activeMs += row.timing.activeDurationMs;
-    const result = await read(row.sessionId);
-    if (!result.ok || !result.value.activity.samples.length) { totals.incomplete = true; continue; }
-    let distanceM = 0;
-    for (const sample of result.value.activity.samples) {
-      const distance = recordedDistanceM(sample);
-      if (distance !== null) distanceM = Math.max(distanceM, distance);
-      else totals.incomplete = true;
+    let summary = row.distanceSummary;
+    if (summary === undefined) {
+      const result = await read(row.sessionId);
+      summary = result.ok ? summarizeDistance(result.value.activity.samples) : null;
     }
-    totals.distanceM += distanceM;
+    totals.distanceM += summary?.distanceM ?? 0;
+    totals.incomplete ||= summary?.incomplete ?? true;
   }
   return totals;
 }

@@ -43,3 +43,21 @@ export interface RecordedActivity {
 export function recordedDistanceM(sample: RideSample): number | null {
   return sample.cumulativeDistanceM ?? sample.routePosition?.cumulativeDistanceM ?? null;
 }
+
+export interface DistanceSummary {
+  readonly distanceM: number;
+  readonly incomplete: boolean;
+}
+
+/** Empty checkpoints have no samples yet. Missing distances persist across later chunks. */
+export function summarizeDistance(samples: readonly RideSample[], previous: DistanceSummary | null = null): DistanceSummary | null {
+  if (!samples.length) return previous;
+  let distanceM = previous?.distanceM ?? 0;
+  let incomplete = previous?.incomplete ?? false;
+  for (const sample of samples) {
+    const distance = recordedDistanceM(sample);
+    if (distance === null) incomplete = true;
+    else distanceM = Math.max(distanceM, distance);
+  }
+  return { distanceM, incomplete };
+}
