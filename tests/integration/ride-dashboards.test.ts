@@ -247,12 +247,12 @@ it.each([0.04, -0.03])('scales only trainer feel on a %s slope and releases beyo
   const read = () => ({ selectedPowerW: 200, cadenceRpm: null, heartRateBpm: null });
   const clock = createManualClock();
   const issued: number[] = [];
-  function start(limit: number, difficultyPct?: number) {
+  function start(limit: number, difficultyPct?: number, terrainPct?: number) {
     const trainer = createTrainerCoordinator({ sendCommand(commandId, target) {
       if (target.mode === 'terrain') issued.push(target.gradeRatio);
       trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
     } }, clock, { gradeRatio: [-limit, limit] }, 500, 'terrain');
-    return createRideDashboards({ ...plan, difficultyPct }, clock, read, trainer);
+    return createRideDashboards({ ...plan, difficultyPct, terrainPct }, clock, read, trainer);
   }
   const normal = start(.1);
   expect(issued.at(-1)).toBeCloseTo(gradeRatio);
@@ -267,6 +267,22 @@ it.each([0.04, -0.03])('scales only trainer feel on a %s slope and releases beyo
   for (const ride of [flat, amplified]) {
     expect(ride.tick()).toMatchObject({ speedMps, distanceM, gradeRatio: expect.closeTo(gradeRatio) });
   }
+  const steeper = start(.2, 50, 200);
+  expect(issued.at(-1)).toBeCloseTo(gradeRatio);
+  const doubled = start(.2, 100, 200);
+  expect(issued.at(-1)).toBeCloseTo(gradeRatio * 2);
+  start(.2, 200, 200);
+  expect(issued.at(-1)).toBeCloseTo(gradeRatio * 4);
+  const virtualFlat = start(.2, 100, 0);
+  expect(issued.at(-1)).toBeCloseTo(0);
+  const baseline = start(.2);
+  clock.advanceBy(500);
+  const base = baseline.tick();
+  const steep = steeper.tick();
+  expect(steep.gradeRatio).toBeCloseTo(gradeRatio * 2);
+  expect(doubled.tick().distanceM).toBe(steep.distanceM);
+  expect(virtualFlat.tick().gradeRatio).toBeCloseTo(0);
+  expect((steep.distanceM - base.distanceM) * gradeRatio).toBeLessThan(0);
   issued.length = 0;
   const limited = start(Math.abs(gradeRatio) * 1.02);
   expect(limited.adjust(1)).toMatchObject({ terrainGradeUnconfirmed: true, confirmedMode: 'uncontrolled' });

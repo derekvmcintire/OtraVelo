@@ -38,7 +38,7 @@ export function RouteWorkoutPreparation({ library, segments, settings, onRide }:
     void load();
     return () => { mounted = false; };
   }, [library]);
-  const { controlMode, valid, controls, scalePct, difficultyPct } = useWorkoutSetup('custom', settings);
+  const { terrainPct, controlMode, valid, controls, scalePct, difficultyPct } = useWorkoutSetup('custom', settings);
   const selected = choices?.find(row => row.id === id) ?? choices?.[0];
   const blocks = selected && scaleReplayBlocks(resolveIntervals(selected.intervals, settings?.profile.ftpW ?? null),
     scalePct);
@@ -53,7 +53,7 @@ export function RouteWorkoutPreparation({ library, segments, settings, onRide }:
       <WorkoutPowerProfile blocks={blocks} />
       <WorkoutStart blocks={blocks}><CourseSectionPicker imperial={settings?.profile.units === 'imperial'} segments={segments} startLabel="Start Ride" onRide={section => onRide({
         name: selected.name, section, blocks, profile: settings?.profile, mode: controlMode,
-        difficultyPct,
+        difficultyPct, terrainPct,
       })} /></WorkoutStart></>}
     </> : choices ? <p>No saved custom workouts. <a href="?view=builder">Open interval builder</a></p>
       : !failed && <p role="status">Loading workouts…</p>}

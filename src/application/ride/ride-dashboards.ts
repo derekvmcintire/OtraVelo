@@ -33,6 +33,7 @@ export interface DashboardPlan {
   readonly profile?: RiderProfile;
   readonly mode?: ControlMode;
   readonly difficultyPct?: number;
+  readonly terrainPct?: number;
 }
 
 type Adjustment = { kind: 'intensity' | 'difficulty' | 'resistance'; valuePct: number };
@@ -88,6 +89,7 @@ export function createRideDashboards(
   let distanceM = 0;
   let blocks = plan.blocks;
   let intensityPct = 100;
+  const terrainPct = plan.terrainPct ?? 100;
   let difficultyPct = plan.difficultyPct ?? defaultPreferences.free.difficultyPct;
   let resistancePct = 0;
   let selectedMode: ControlMode = plan.mode ?? 'uncontrolled';
@@ -111,6 +113,10 @@ export function createRideDashboards(
     selectedMode = 'uncontrolled';
   }
 
+  function requestedGrade(sourceGradeRatio: number): number {
+    return trainerGradeRatio(trainerGradeRatio(sourceGradeRatio, terrainPct), difficultyPct);
+  }
+
   function snapshot(): DashboardSnapshot {
     const position = cursor?.current();
     const control = trainer?.state();
@@ -120,11 +126,11 @@ export function createRideDashboards(
       targetW: session.phase === 'active' ? plannedTargetAt(blocks ?? [], session) : null,
       sectionDistanceM: cursor?.sectionDistanceM() ?? null,
       routePosition: position ?? null,
-      gradeRatio: position?.gradeRatio ?? null,
+      gradeRatio: position?.gradeRatio == null ? null : trainerGradeRatio(position.gradeRatio, terrainPct),
       elevationM: position?.elevationM ?? null,
       terrainGradeUnconfirmed: selectedMode === 'terrain' && session.phase === 'active' && control?.pendingId === null
         && (position?.gradeRatio == null || control.acknowledged?.mode !== 'terrain'
-          || control.acknowledged.gradeRatio !== trainerGradeRatio(position.gradeRatio, difficultyPct)),
+          || control.acknowledged.gradeRatio !== requestedGrade(position.gradeRatio)),
       confirmedMode: control ? (control.pendingId === null ? control.acknowledged?.mode ?? null : null) : 'uncontrolled',
     };
   }
@@ -155,7 +161,7 @@ export function createRideDashboards(
     }
     if (selectedMode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
     if (selectedMode === 'terrain' && position?.gradeRatio != null) {
-      target = { mode: 'terrain', gradeRatio: trainerGradeRatio(position.gradeRatio, difficultyPct) };
+      target = { mode: 'terrain', gradeRatio: requestedGrade(position.gradeRatio) };
     }
     if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
     const current = trainer.state();
@@ -171,7 +177,7 @@ export function createRideDashboards(
     laps.advance(session.activeElapsedMs, readings.selectedPowerW);
     readings = read();
     const motion = stepVirtualSpeed({ ...profile, speedMps: speedMps ?? 0, durationMs: elapsedMs,
-      measuredPowerW: readings.selectedPowerW, gradeRatio: cursor?.current().gradeRatio ?? 0 });
+      measuredPowerW: readings.selectedPowerW, gradeRatio: trainerGradeRatio(cursor?.current().gradeRatio ?? 0, terrainPct) });
     speedMps = motion.ok && readings.selectedPowerW !== null ? motion.value.speedMps : null;
     if (motion.ok) {
       distanceM += motion.value.distanceM;
