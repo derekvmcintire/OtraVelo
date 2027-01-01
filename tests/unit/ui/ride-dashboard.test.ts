@@ -7,12 +7,13 @@ import { createRideDashboards } from '../../../src/application/ride/ride-dashboa
 import { RideDashboard } from '../../../src/ui/RideDashboard';
 
 it('explains that GPS is unavailable when the ride has no course geometry', () => {
-  const plan = { name: 'No course', section: null, blocks: null };
+  const plan = { name: 'No course', section: null, blocks: null, mode: 'terrain' as const };
   const ride = createRideDashboards(plan, createManualClock(),
     () => ({ selectedPowerW: 185, cadenceRpm: null, heartRateBpm: null }));
   const markup = renderToStaticMarkup(createElement(RideDashboard, { plan, ride, onEnd() {} }));
 
   expect(markup).toContain('GPS track unavailable for this ride.');
+  expect(markup).toContain('No course grade. Riding uncontrolled.');
   expect(markup).not.toContain('Selected course with rider position');
 });
 

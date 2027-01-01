@@ -2,20 +2,10 @@ import { useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
 import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
-import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
 import './rider-settings.css';
 
 const bikeNames = { road: 'Road', tt: 'Time trial', mountain: 'Mountain', gravel: 'Gravel', track: 'Track', fat: 'Fat bike' };
-const modeNames = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
-
-function modeField(name: string, label: string, initial: ControlMode, free = false): ReactElement {
-  return <label>{label}<select name={name} defaultValue={initial}>
-    {Object.entries(modeNames).filter(([key]) => !free || key !== 'erg').map(([key, title]) =>
-      <option key={key} value={key}>{title}</option>)}
-  </select></label>;
-}
-
 export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
   library: LibraryRepository; initial: SavedSettings | null;
   onBack?: () => void; onSaved?: (saved: SavedSettings) => void;
@@ -34,9 +24,8 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
       profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: number('rider'),
         bikeMassKg: number('bike'), bikeType: fields.get('type'), units: fields.get('units') },
       preferences: {
-        replay: { scalePct: prefs.replay.scalePct, averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
-        custom: { scalePct: prefs.custom.scalePct, mode: fields.get('customMode') },
-        free: { difficultyPct: prefs.free.difficultyPct, mode: fields.get('freeMode') },
+        ...prefs,
+        replay: { ...prefs.replay, averagingMs: number('averaging') * 1000 },
       },
     };
     if (!validRiderSettings(settings)) { setStatus('Check the weights and preparation values.'); return; }
@@ -66,13 +55,6 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
       </fieldset></div>
       <div><fieldset><legend>Power replay</legend>
         <label>Averaging (s)<input name="averaging" required type="number" min=".001" step=".001" defaultValue={prefs.replay.averagingMs / 1000} /></label>
-        {modeField('replayMode', 'Replay control', prefs.replay.mode)}
-      </fieldset>
-      <fieldset><legend>Custom workout</legend>
-        {modeField('customMode', 'Workout control', prefs.custom.mode)}
-      </fieldset>
-      <fieldset><legend>Free ride</legend>
-        {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
       </fieldset>
       </div>
       <div><button disabled={busy}>{onSaved ? 'Save and return to workout' : 'Save settings'}</button><output aria-live="polite">{status}</output></div>

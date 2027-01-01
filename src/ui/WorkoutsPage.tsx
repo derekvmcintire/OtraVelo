@@ -76,7 +76,7 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
   const [courseError, setCourseError] = useState(false);
   const [replaySection, setReplaySection] = useState<{ section: RouteSection | null; original?: readonly ReplayBlock[] }>();
   const replay = workout?.ok && workout.value.type === 'replay' ? workout.value : null;
-  const { valid, remember, controls, difficultyPct, scalePct } = useWorkoutSetup(replay ? 'replay' : 'custom', settings, replay?.selection?.scalePct);
+  const { controlMode, valid, remember, controls, difficultyPct, scalePct } = useWorkoutSetup(replay ? 'replay' : 'custom', settings, replay?.selection?.scalePct);
   useEffect(() => {
     if (!replay) return;
     const sourceId = replay.sourceId;
@@ -124,7 +124,7 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
       {courseError && <p role="alert">Could not reopen the replay course.</p>}
       <WorkoutStart blocks={blocks}><div className="ride-options"><button disabled={settings === undefined || !replaySection || !blocks.length}
         onClick={() => { if (replaySection) { remember(); onRide({ name: item.name, blocks, section: replaySection.section,
-          profile: settings?.profile, mode: settings?.preferences.replay.mode, difficultyPct }); } }}>
+          profile: settings?.profile, mode: controlMode, difficultyPct }); } }}>
         Start power replay</button></div></WorkoutStart>
     </>;
   }
@@ -134,7 +134,7 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
   return <div className="custom-setup">
     <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse imperial={settings?.profile.units === 'imperial'} entries={entries} library={library} courseKey={courseKey} onRide={!valid || settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
-        mode: settings?.preferences.custom.mode, difficultyPct })} /></WorkoutStart></section>
+        mode: controlMode, difficultyPct })} /></WorkoutStart></section>
     <section><h2>Workout setup</h2>
       {settings === undefined ? <p role="status">Loading rider settings…</p> : <>
         {controls}
