@@ -59,6 +59,7 @@ To verify the installed app in Chrome, build first and run `node tools/check-off
 ## Crop Route
 
 Drag Start and Finish or enter distances in your preferred units. Free rides and custom workouts use the selected course section. Power replay maps distance to elapsed time between FIT records and updates the power estimates. If the distance counter resets, lacks endpoints or shows no travel, select elapsed seconds instead. The preview scales the selection to the GPS track length. Cropping leaves the imported file unchanged.
+The elevation profile shows the full course with the selection highlighted. Gaps indicate missing elevation. Gain is unavailable if the selection includes missing elevation.
 
 ## Workout limits
 

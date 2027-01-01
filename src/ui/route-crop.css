@@ -10,3 +10,6 @@
 .crop-slider input[type=range] { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; pointer-events: none; }
 .crop-slider input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border: 2px solid white; border-radius: 50%; background: var(--crop-color); pointer-events: auto; cursor: grab; }
 .crop-slider input::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border: 2px solid white; border-radius: 50%; background: var(--crop-color); pointer-events: auto; cursor: grab; }
+.crop-elevation { margin: .6rem 10px 0; }
+.route-crop .crop-elevation small { color: inherit; display: flex; justify-content: space-between; }
+.route-crop .crop-elevation svg { display: block; width: 100%; height: 4rem; margin: .2rem 0; background: transparent; color: inherit; }
