@@ -2,7 +2,7 @@
 
 ## User and outcome
 
-An OtraVelo rider can use the app offline as a guest or sign in to carry their library across devices. A guest understands where their data lives and how to back it up. A signed-in rider can move to a clean browser, recover a completed ride with its full recording, and ride a previously saved workout.
+An OtraVelo rider can use the app offline as a guest or sign in to carry their library across devices. A guest understands where their data lives and how to back it up. Once a ride shows as synced, the rider can move to a clean browser, recover the ride with its full recording, and ride a previously saved workout.
 
 Full-library recovery on a second device is the MVP release criterion. Syncing one workout between two browsers is the first implementation milestone.
 
@@ -18,8 +18,8 @@ Full-library recovery on a second device is the MVP release criterion. Syncing o
 
 - Start at **$0 recurring service cost**, with a paid upgrade path if usage warrants it. The expected early audience is fewer than 100 riders. Launch without a fixed ride-count cap. Measure representative recording sizes, total stored bytes, and transfer usage before choosing a warning threshold.
 - Keep IndexedDB as the first destination for local saves. A network failure, expired login, service pause, or quota limit can delay sync. The rider must still be able to finish and keep a ride, and see which items are waiting to upload.
-- The proposed backend is **Supabase Free**, with Postgres for library records and revisions and private object storage for recordings and source files. Its published free allowance includes 500 MB of database space and 1 GB of file storage, and a project can pause after a week of low activity. Recheck allowances before rollout. [Supabase pricing](https://supabase.com/pricing)
-- CC-87 covers the architecture decision and calls for no provisioning or data upload during that review. Implementation follows the decision. Project conventions are in the [engineering standards](https://github.com/derekvmcintire/OtraVelo/blob/main/docs/engineering-standards.md).
+- Plan the MVP around Supabase Free with Supabase Auth, Postgres and private object storage. The [storage review](../account-storage-review.md) compares this choice with Firebase Spark and the current local workflow, including free-tier limits and a synthetic ride-size estimate.
+- Follow the [sync ADR](../decisions/0014-optional-account-sync.md) and [engineering standards](../engineering-standards.md).
 
 ## Acceptance examples
 
@@ -38,8 +38,8 @@ Full-library recovery on a second device is the MVP release criterion. Syncing o
 
 - **Ready for planning — riding, sync, and recovery.** Build in order: guest backup messaging and account isolation, one workout synced end to end, full-library transfer, then signed-in backup merge. Use server acceptance order for competing edits to mutable items. Preserve recorded ride contents and historical references.
 - **Ready for planning — acceptance testing.** Automate the two-browser sync, retry, restore, and account-switching cases. Before release, manually exercise real sign-in and recovery emails, a simulated offline ride, and an interrupted upload of a representative long recording.
-- **Blocked for planning — production sign-in setup.** Email/password and Google are settled. The recommended implementation is Supabase Auth with a transactional email sender for verification and recovery. Confirm a usable sending domain and a $0 email service. Firebase Auth with Supabase storage is the alternative if Firebase-managed emails are preferable. It adds identity and permission mapping between providers. Choose the provider before planning production auth configuration. [Supabase email setup](https://supabase.com/docs/guides/auth/auth-smtp) · [Firebase Auth with Supabase](https://supabase.com/docs/guides/auth/third-party/firebase-auth)
-- **Blocked for planning — production backend deployment.** Record the CC-87 architecture decision after comparing the proposed Supabase setup with Firebase and the current local backup workflow. Confirm the free-tier pause is acceptable and estimate capacity using measured ride sizes. Provider-independent library and sync behavior is ready to plan.
+- **Before public signup.** Verify that the team controls a sending domain, that confirmation and recovery emails reach a rider within the $0 allowance, and that Google sign-in works on the deployed origin. Revisit the Firebase Auth alternative in the storage review if email delivery cannot meet the budget.
+- **Before production rollout.** Confirm that the free-tier pause and recovery process is acceptable, measure representative encoded recordings and original files, and check storage and transfer allowances against the expected library size. Verify that a paused service leaves local riding and pending uploads usable.
 
 ## Sources
 
