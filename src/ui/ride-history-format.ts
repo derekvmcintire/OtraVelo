@@ -26,3 +26,10 @@ export function rideDuration(durationMs: number): string {
 export function rideSummaryLink(sessionId: string): string {
   return '#history/' + encodeURIComponent(sessionId);
 }
+
+const localDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+const localTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+
+export function rideStart(startedAtUtcMs: number): string {
+  return localDate.format(startedAtUtcMs) + ' ' + localTime.format(startedAtUtcMs).replace(/\s/g, ' ');
+}
