@@ -5,7 +5,7 @@ import { prepareFreeRide } from '../application/ride/free-ride-preparation';
 import { defaultPreferences } from '../domain/profile/rider-settings';
 import { routeSectionPoints } from '../domain/route/route';
 import type { Route } from '../domain/route/route';
-import { CourseDistanceField } from './CourseDistanceField';
+import { RouteCrop, distanceUnit, type Bounds } from './RouteCrop';
 import { RouteTrace } from './RouteTrace';
 import './free-ride-preparation.css';
 
@@ -13,29 +13,26 @@ function gradeText(gradeRatio: number | null): string {
   return gradeRatio === null ? 'Unavailable' : (gradeRatio * 100).toFixed(1) + '%';
 }
 
-function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
-  route: Route; difficultyPct: number; onDifficultyChange: (value: number) => void;
+function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, onRide }: {
+  route: Route; imperial: boolean; difficultyPct: number; onDifficultyChange: (value: number) => void;
   onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
 }): ReactElement {
-  const [start, setStart] = useState('0');
-  const [end, setEnd] = useState(String(route.lengthM));
-  const prepared = prepareFreeRide(route, start === '' ? NaN : Number(start), end === '' ? NaN : Number(end), difficultyPct);
+  const [bounds, setBounds] = useState<Bounds>([0, route.lengthM]);
+  const unit = distanceUnit(imperial);
+  const prepared = prepareFreeRide(route, ...bounds, difficultyPct);
 
   return <div className="free-layout"><div>
     <h3>Selected course</h3>
     <div className="course-trace"><RouteTrace segments={prepared.ok
       ? [{ points: routeSectionPoints(prepared.value.section) }] : [route]} /></div>
-    <div className="free-ride-fields">
-      <CourseDistanceField label="Start" maxM={route.lengthM} value={start} onChange={setStart} />
-      <CourseDistanceField label="Finish" maxM={route.lengthM} value={end} onChange={setEnd} />
-    </div></div>
+    <RouteCrop bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} /></div>
     <div><h3>Ride setup</h3><p>No workout target. Ride at your own pace.</p>
     <div className="free-ride-fields">
       <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max="100" step="any"
         value={difficultyPct} onChange={event => onDifficultyChange(event.target.valueAsNumber)} /></label>
     </div>
     {prepared.ok ? <div className="course-stats" aria-live="polite">
-      <span>Selected distance<strong>{(prepared.value.section.lengthM / 1000).toFixed(2)} km</strong></span>
+      <span>Selected distance<strong>{(prepared.value.section.lengthM / unit.divisor).toFixed(1)} {unit.label}</strong></span>
       <span>Elevation gain<strong>{prepared.value.elevationGainM === null ? 'Unavailable'
         : Math.round(prepared.value.elevationGainM) + ' m'}</strong></span>
       <span>Starting course grade<strong>{gradeText(prepared.value.simulationGradeRatio)}</strong></span>
@@ -46,8 +43,8 @@ function FreeRideSection({ route, difficultyPct, onDifficultyChange, onRide }: {
   </div>;
 }
 
-export function FreeRidePreparation({ segments, difficultyPct = defaultPreferences.free.difficultyPct, onRide }: {
-  segments: readonly Route[]; difficultyPct?: number;
+export function FreeRidePreparation({ segments, imperial = false, difficultyPct = defaultPreferences.free.difficultyPct, onRide }: {
+  segments: readonly Route[]; imperial?: boolean; difficultyPct?: number;
   onRide: (plan: Pick<DashboardPlan, 'section' | 'difficultyPct'>) => void;
 }): ReactElement {
   const [segmentIndex, setSegmentIndex] = useState(0);
@@ -61,7 +58,7 @@ export function FreeRidePreparation({ segments, difficultyPct = defaultPreferenc
         {segments.map((_, index) => <option key={index} value={index}>Segment {index + 1}</option>)}
       </select>
     </label></div>}
-    <FreeRideSection key={segmentIndex} route={route} difficultyPct={difficulty ?? difficultyPct}
+    <FreeRideSection imperial={imperial} key={segmentIndex} route={route} difficultyPct={difficulty ?? difficultyPct}
       onDifficultyChange={setDifficulty} onRide={onRide} />
   </div>;
 }

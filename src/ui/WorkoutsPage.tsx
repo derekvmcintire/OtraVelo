@@ -3,7 +3,7 @@ import './workout-browser.css';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan } from '../application/ride/ride-dashboards';
-import { createRouteSection } from '../domain/route/route';
+import { replayAxis, replaySections } from '../domain/workout/replay-crop';
 import type { RouteSection } from '../domain/route/route';
 import { scaleReplayBlocks } from '../domain/workout/replay-blocks';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
@@ -31,8 +31,8 @@ function WorkoutTargets({ blocks }: { blocks: readonly ReplayBlock[] }): ReactEl
   </>;
 }
 
-function CustomCourse({ entries, library, onRide, courseKey }: {
-  entries: readonly RouteEntry[]; library: RouteLibrary; courseKey?: string; onRide?: (section: RouteSection) => void;
+function CustomCourse({ imperial, entries, library, onRide, courseKey }: {
+  imperial: boolean; entries: readonly RouteEntry[]; library: RouteLibrary; courseKey?: string; onRide?: (section: RouteSection) => void;
 }): ReactElement {
   const [courseId, setCourseId] = useState(courseKey || encodeURIComponent(library.builtin.id));
   const course = entries.find(entry => encodeURIComponent(entry.id) === courseId);
@@ -55,7 +55,7 @@ function CustomCourse({ entries, library, onRide, courseKey }: {
       {entries.map(entry => <option key={entry.id} value={encodeURIComponent(entry.id)}>{entry.name}</option>)}
     </select></label></div>
     {!course ? <p role="alert">Choose an available course.</p> : loaded.course !== course ? <p role="status">Loading course…</p> : loaded.preview
-      ? <CourseSectionPicker key={course.id} segments={loaded.preview.segments} onRide={onRide} />
+      ? <CourseSectionPicker imperial={imperial} key={course.id} segments={loaded.preview.segments} onRide={onRide} />
       : <p role="alert">Could not open this course. Choose another course or reload.</p>}
   </>;
 }
@@ -86,9 +86,15 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
     void library.preview(entry).then(result => {
       if (!active) return;
       if (!result.ok) { setCourseError(true); return; }
-      const route = result.value.segments[0];
-      const section = route && createRouteSection(route, 0, route.lengthM);
-      setReplaySection({ section: section?.ok ? section.value : null });
+      const { segments, replaySource } = result.value;
+      const axis = replaySource && replayAxis(replaySource);
+      const records = replaySource?.records;
+      const spanMs = (records?.at(-1)?.timestampMs ?? 0) - (records?.[0]?.timestampMs ?? 0);
+      const ratio = (ms: number) => axis ? axis.distanceM(ms) / axis.lengthM : ms / spanMs;
+      const window = replay.selection;
+      const sections = window && spanMs > 0
+        ? replaySections(segments, ratio(window.startMs), ratio(window.endMs)) : replaySections(segments, 0, 1);
+      setReplaySection({ section: sections[0] ?? null });
     });
     return () => { active = false; };
   }, [entries, library, replay]);
@@ -119,7 +125,7 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
     settings?.preferences.custom.scalePct ?? 100);
   const estimates = previewReplayMetrics(blocks, settings?.profile.ftpW ?? null);
   return <div className="custom-setup">
-    <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
+    <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse imperial={settings?.profile.units === 'imperial'} entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
         mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} /></WorkoutStart></section>
     <section><h2>Workout setup</h2>

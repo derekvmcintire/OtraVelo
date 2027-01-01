@@ -11,16 +11,20 @@ import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs, withinReplayLimits } from
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
 import { RouteTrace } from './RouteTrace';
-import type { Route } from '../domain/route/route';
+import { routeSectionPoints, type Route, type RouteSection } from '../domain/route/route';
+import { replayAxis, replaySections } from '../domain/workout/replay-crop';
+import { RouteCrop, type Bounds } from './RouteCrop';
 
 export function ReplayPreparation({ segments, source, entry, library, settings, onRide }: {
   segments: readonly Route[]; source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
-  onRide: (blocks: readonly ReplayBlock[]) => void;
+  onRide: (blocks: readonly ReplayBlock[], section: RouteSection | null) => void;
 }): ReactElement {
   const spanMs = (source.records.at(-1)?.timestampMs ?? 0) - (source.records[0]?.timestampMs ?? 0);
   const initial = settings?.preferences.replay ?? defaultPreferences.replay;
-  const [start, setStart] = useState('0');
-  const [end, setEnd] = useState(String(spanMs / 1000));
+  const axis = useMemo(() => replayAxis(source), [source]);
+  const limit = axis?.lengthM ?? spanMs;
+  const [bounds, setBounds] = useState<Bounds>([0, limit]);
+  const sections = replaySections(segments, bounds[0] / limit, bounds[1] / limit);
   const [draftAveraging, setAveraging] = useState<string>();
   const [draftScale, setScale] = useState<string>();
   const averaging = draftAveraging ?? String(initial.averagingMs / 1000);
@@ -28,8 +32,7 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
   const [name, setName] = useState(entry.name + ' replay');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
-  const startMs = start === '' ? NaN : Math.round(Number(start) * 1000);
-  const endMs = end === '' ? NaN : Math.round(Number(end) * 1000);
+  const [startMs, endMs] = bounds.map(value => axis ? axis.timeMs(value) : Math.round(value));
   const averagingMs = Math.round(Number(averaging) * 1000);
   const scalePct = scale === '' ? NaN : Number(scale);
   const preview = useMemo(() => {
@@ -55,16 +58,12 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
     setMessage(result.ok ? 'Workout saved.' : 'Could not save the workout. Try again.');
     setSaving(false);
   }
-  function boundary(label: string, value: string, update: (value: string) => void): ReactElement {
-    return <label>{label} (s)<input aria-label={label + ' range'} type="range" min="0" max={spanMs / 1000}
-      step="0.001" value={value || 0} onChange={e => update(e.target.value)} />
-      <input aria-label={label + ' seconds'} type="number" min="0" max={spanMs / 1000}
-        step="0.001" value={value} onChange={e => update(e.target.value)} /></label>;
-  }
-  return <div className="replay-preparation"><section><h3>Full course</h3>
-    {segments.length ? <div className="course-trace"><RouteTrace segments={segments} /></div> : <p>No GPS track in this file.</p>}
-    <h3>Replay window</h3>
-    <div className="replay-inputs">{boundary('Start', start, setStart)}{boundary('End', end, setEnd)}</div></section>
+  return <div className="replay-preparation"><section><h3>Selected course</h3>
+    {segments.length ? <div className="course-trace"><RouteTrace segments={sections.map(section => ({
+      points: routeSectionPoints(section),
+    }))} /></div> : <p>No GPS track in this file.</p>}
+    <RouteCrop bounds={bounds} limit={limit} seconds={!axis} imperial={settings?.profile.units === 'imperial'}
+      onChange={setBounds} /></section>
     <section><h3>Power replay</h3><div className="replay-inputs">
       <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       <label>Power scale (%)<input type="number" min="0" step="any" value={scale} onChange={e => setScale(e.target.value)} /></label>
@@ -81,7 +80,7 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
         <span>IF<strong>{preview.metrics.intensityFactor?.toFixed(2) ?? '—'}</strong></span>
         <span>TSS<strong>{preview.metrics.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
       </div></> : <p role="alert">Choose a valid source window with recorded power, a positive averaging time and a nonnegative scale.</p>}
-    {preview && <WorkoutStart blocks={preview.blocks}><div className="ride-options"><button onClick={() => onRide(preview.blocks)}>Start Ride</button></div></WorkoutStart>}
+    {preview && <WorkoutStart blocks={preview.blocks}><div className="ride-options"><button onClick={() => onRide(preview.blocks, sections[0] ?? null)}>Start Ride</button></div></WorkoutStart>}
     <form onSubmit={e => { e.preventDefault(); void save(); }}><label>Workout name <input value={name}
       onChange={e => setName(e.target.value)} /></label> <button disabled={!preview || !name.trim() || saving}>Save workout</button></form>
     <p role="status">{message}</p></section></div>;

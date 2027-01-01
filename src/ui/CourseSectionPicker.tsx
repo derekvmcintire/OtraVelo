@@ -2,31 +2,28 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { createRouteSection, routeSectionPoints, sectionElevationGain } from '../domain/route/route';
 import type { Route, RouteSection } from '../domain/route/route';
-import { CourseDistanceField } from './CourseDistanceField';
+import { RouteCrop, distanceUnit, type Bounds } from './RouteCrop';
 import { RouteTrace } from './RouteTrace';
 
-function SectionBounds({ route, startLabel, onRide }: { route: Route; startLabel: string; onRide?: (section: RouteSection) => void }): ReactElement {
-  const [start, setStart] = useState('0');
-  const [end, setEnd] = useState(String(route.lengthM));
-  const section = createRouteSection(route, start === '' ? NaN : Number(start), end === '' ? NaN : Number(end));
+function SectionBounds({ route, imperial, startLabel, onRide }: { route: Route; imperial: boolean; startLabel: string; onRide?: (section: RouteSection) => void }): ReactElement {
+  const [bounds, setBounds] = useState<Bounds>([0, route.lengthM]);
+  const unit = distanceUnit(imperial);
+  const section = createRouteSection(route, ...bounds);
   const trace = section.ok ? [{ points: routeSectionPoints(section.value) }] : [route];
 
   const gainM = section.ok ? sectionElevationGain(section.value) : null;
   return <>
     <div className="course-trace"><RouteTrace segments={trace} /></div>
-    <div className="course-fields">
-      <CourseDistanceField label="Start" maxM={route.lengthM} value={start} onChange={setStart} />
-      <CourseDistanceField label="Finish" maxM={route.lengthM} value={end} onChange={setEnd} />
-    </div>
-    {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / 1000).toFixed(2)} km</strong></span>
+    <RouteCrop bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} />
+    {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / unit.divisor).toFixed(1)} {unit.label}</strong></span>
       <span>Elevation gain <strong>{gainM === null ? 'Unavailable' : Math.round(gainM) + ' m'}</strong></span></div>
       : <p role="alert">Select an end after the start within the course segment.</p>}
     {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>{startLabel}</button></div>}
   </>;
 }
 
-export function CourseSectionPicker({ segments, startLabel = 'Start custom workout', onRide }: {
-  segments: readonly Route[]; startLabel?: string; onRide?: (section: RouteSection) => void;
+export function CourseSectionPicker({ segments, imperial = false, startLabel = 'Start custom workout', onRide }: {
+  segments: readonly Route[]; imperial?: boolean; startLabel?: string; onRide?: (section: RouteSection) => void;
 }): ReactElement {
   const [index, setIndex] = useState(0);
   if (!segments.length) return <p role="status">This course has no route geometry.</p>;
@@ -36,6 +33,6 @@ export function CourseSectionPicker({ segments, startLabel = 'Start custom worko
         {segments.map((_, i) => <option key={i} value={i}>Segment {i + 1}</option>)}
       </select>
     </label></div>}
-    <SectionBounds key={index} route={segments[index]} startLabel={startLabel} onRide={onRide} />
+    <SectionBounds imperial={imperial} key={index} route={segments[index]} startLabel={startLabel} onRide={onRide} />
   </>;
 }
