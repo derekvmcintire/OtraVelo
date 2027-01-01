@@ -149,6 +149,19 @@ export function sectionElevationGain(section: RouteSection): number | null {
   return gainM + Math.max(0, finishM - previousM);
 }
 
+export function courseElevationGain(segments: readonly Route[]): number | null {
+  if (!segments.length) return null;
+  let gainM = 0;
+  for (const route of segments) {
+    const section = createRouteSection(route, 0, route.lengthM);
+    if (!section.ok) return null;
+    const segmentGainM = sectionElevationGain(section.value);
+    if (segmentGainM === null) return null;
+    gainM += segmentGainM;
+  }
+  return gainM;
+}
+
 export function createRouteSection(
   route: Route,
   startDistanceM: number,

@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import type { Route } from '../../../src/domain/route/route';
-import { RouteCrop, type Bounds } from '../../../src/ui/RouteCrop';
+import { courseElevationGain, createRouteSection, sectionElevationGain, type Route } from '../../../src/domain/route/route';
+import { CourseElevationProfile, RouteCrop, type Bounds } from '../../../src/ui/RouteCrop';
 import { FreeRidePreparation } from '../../../src/ui/FreeRidePreparation';
 
 function route(elevations: (number | null)[]): Route {
@@ -47,4 +47,17 @@ it('uses rider units for the profile and gain and preserves controls without ele
   expect(missing).not.toContain('Course elevation over distance');
   expect(missing).toContain('Unavailable');
   expect(missing.match(/type="range"/g)).toHaveLength(4);
+});
+
+it('shows the original profile and calculates gain without bridging missing elevation or separate tracks', () => {
+  const climb = { ...route([0, 500]), lengthM: 10_000,
+    points: route([0, 500]).points.map((point, i) => ({ ...point, distanceM: i * 10_000 })) };
+  const markup = renderToStaticMarkup(createElement(CourseElevationProfile, { course: [climb], imperial: false }));
+  expect(markup).toContain('M0 74 L600 6');
+  expect(markup).toContain('10.00 km');
+  expect(courseElevationGain([climb])).toBe(500);
+  const crop = createRouteSection(climb, 2_500, 7_500);
+  expect(crop.ok && sectionElevationGain(crop.value)).toBe(250);
+  expect(courseElevationGain([climb, route([1000, 1100])])).toBe(600);
+  expect(courseElevationGain([climb, route([0, null, 500])])).toBeNull();
 });

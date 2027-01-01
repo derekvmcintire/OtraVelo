@@ -20,6 +20,8 @@ import { ReplayPreparation } from './ReplayPreparation';
 import { RouteWorkoutPreparation } from './RouteWorkoutPreparation';
 import { WorkoutsPage } from './WorkoutsPage';
 import { RouteTrace } from './RouteTrace';
+import { CourseElevationProfile, elevationText } from './RouteCrop';
+import { courseElevationGain } from '../domain/route/route';
 import './route-library.css';
 import './ride-chooser.css';
 
@@ -201,7 +203,9 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
           <a href={routeLink(selected.id)}>Back to route</a>
         </div> : preview ? <><div className="course-trace"><RouteTrace segments={preview.segments} /></div>
           <div className="course-stats"><span>Course distance <strong>{totalM ? (totalM / 1000).toFixed(2) + ' km' : 'Unavailable'}</strong></span>
+          <span>Elevation gain <strong>{elevationText(courseElevationGain(preview.segments), settings?.profile.units === 'imperial')}</strong></span>
           <span>Recorded power replay <strong>{preview.options.replay ? 'Available' : 'Unavailable'}</strong></span></div>
+          <CourseElevationProfile course={preview.segments} imperial={settings?.profile.units === 'imperial'} />
           <a className="primary" href={routeLink(selected.id, 'choose')}>Ride This Route</a>
         </> : <p role="status">{loaded.id === selected.id ? 'Could not preview this route.' : 'Loading route…'}</p>}
       </section>
