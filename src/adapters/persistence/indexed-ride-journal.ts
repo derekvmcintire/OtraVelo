@@ -7,9 +7,21 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 function finite(value: unknown): value is number { return typeof value === 'number' && Number.isFinite(value); }
 function nullable(value: unknown): boolean { return value === null || finite(value); }
+function validLaps(value: unknown, activeMs: number): boolean {
+  if (value === undefined) return true;
+  if (!object(value) || value.version !== 1 || !Array.isArray(value.laps)) return false;
+  let durationMs = 0;
+  for (const [index, lap] of value.laps.entries()) {
+    if (!object(lap) || lap.number !== index + 1 || !finite(lap.durationMs) || lap.durationMs <= 0
+      || (lap.averagePowerW !== null && (!finite(lap.averagePowerW) || lap.averagePowerW < 0))) return false;
+    durationMs += lap.durationMs;
+  }
+  return Math.abs(durationMs - activeMs) <= 1e-6;
+}
 function timing(value: unknown): value is RideCheckpoint['timing'] {
   return object(value) && finite(value.startedAtMs) && finite(value.endedAtMs) && finite(value.startedAtUtcMs)
-    && finite(value.activeDurationMs) && value.activeDurationMs >= 0 && value.activeDurationMs <= value.endedAtMs - value.startedAtMs;
+    && finite(value.activeDurationMs) && value.activeDurationMs >= 0 && value.activeDurationMs <= value.endedAtMs - value.startedAtMs
+    && validLaps(value.lapBreakdown, value.activeDurationMs);
 }
 export function validCheckpoint(value: unknown): value is RideCheckpoint {
   return object(value) && typeof value.sessionId === 'string' && value.sessionId.length > 0

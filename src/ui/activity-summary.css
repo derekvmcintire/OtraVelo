@@ -17,3 +17,7 @@
 .recording-axis text { fill: var(--ov-muted); stroke: none; font: 11px system-ui, sans-serif; }
 .recording-axis line { stroke: #526574; stroke-width: 1px; }
 .recording-legend { display: flex; flex-wrap: wrap; gap: .75rem; padding: 0; margin: 0 0 .7rem; list-style: none; font-size: .8rem; }
+.ride-laps { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-variant-numeric: tabular-nums; }
+.ride-laps caption { text-align: left; font-weight: 700; }
+.ride-laps :is(td, th) { padding: .4rem; text-align: right; border-bottom: 1px solid #81939f; }
+.ride-laps th:first-child { text-align: left; }

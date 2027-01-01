@@ -138,3 +138,51 @@ it.each(['resume', 'end'])('bounds paused failures and serializes %s behind a pe
   expect(activity).toEqual(ride.getRecordedActivity());
   db.close();
 });
+
+it.each([false, true])('reopens every lap through History and backup, interrupted=%s', async interrupted => {
+  const name = crypto.randomUUID();
+  const db = value(await openIndexedLibrary(name));
+  const clock = createManualClock();
+  let power: number | null = 100;
+  const ride = createRideDashboards({ name: 'Laps', blocks: null, section: null }, clock,
+    () => ({ ...reading(), selectedPowerW: power }), undefined, { sessionId: 'laps', journal: db.journal });
+  clock.advanceBy(1000);
+  power = 0;
+  ride.markLap();
+  clock.advanceBy(2000);
+  ride.togglePause();
+  clock.advanceBy(7000);
+  power = null;
+  ride.togglePause();
+  ride.markLap();
+  clock.advanceBy(5000);
+  ride.tick();
+  const laps = [
+    { number: 1, durationMs: 1000, averagePowerW: 100 },
+    { number: 2, durationMs: 2000, averagePowerW: 0 },
+    { number: 3, durationMs: 5000, averagePowerW: null },
+  ];
+  if (interrupted) {
+    await vi.waitFor(async () => expect(value(await db.journal.list())[0]?.timing.activeDurationMs).toBe(8000));
+  } else {
+    ride.end();
+    expect(ride.getRecordedActivity()?.lapBreakdown?.laps).toEqual(laps);
+    const saved = value(await ride.saveRecording());
+    expect(value(await ride.saveRecording(true))).toEqual(saved);
+  }
+  db.close();
+  const reopened = value(await openIndexedLibrary(name));
+  const history = createRideHistory(reopened.journal, encodeFitActivity);
+  const [row] = value(await history.list());
+  if (interrupted) value(await history.recover(row.sessionId, row.revision));
+  const { activity } = value(await history.read('laps'));
+  expect(activity.lapBreakdown?.laps).toEqual(laps);
+  const legacy = { ...activity, lapBreakdown: undefined };
+  expect(summarizeRide(activity)).toEqual(summarizeRide(legacy));
+  expect(await value(history.exportFit(activity)).arrayBuffer()).toEqual(await value(history.exportFit(legacy)).arrayBuffer());
+  const copy = value(await openIndexedLibrary(crypto.randomUUID()));
+  value(await copy.backup.restoreFile(value(await reopened.backup.exportFile())));
+  expect(value(await copy.journal.read('laps')).activity).toEqual(activity);
+  copy.close();
+  reopened.close();
+});

@@ -33,3 +33,15 @@ it('splits measured efforts on the active clock, ignoring pauses and preserving 
   expect(ride.end().laps).toEqual(ended.laps);
   expect(ride.getRecordedActivity()?.activeDurationMs).toBe(8000);
 });
+
+it.each([true, false])('saves a single effort with or without a split at the finish (%s)', split => {
+  const clock = createManualClock();
+  const ride = createRideDashboards({ name: 'One', section: null, blocks: null }, clock,
+    () => ({ selectedPowerW: 150, heartRateBpm: null, cadenceRpm: null }));
+  clock.advanceBy(1000);
+  if (split) ride.markLap();
+  ride.end();
+  expect(ride.getRecordedActivity()?.lapBreakdown).toEqual({
+    version: 1, laps: [{ number: 1, durationMs: 1000, averagePowerW: 150 }],
+  });
+});
