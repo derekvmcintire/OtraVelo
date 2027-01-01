@@ -1,6 +1,6 @@
 import { connectedSource } from '../devices/device-roles';
 import { maxPhysicsStepMs, stepVirtualSpeed } from '../../domain/physics/virtual-speed';
-import { defaultPreferences, maxDifficultyPct, trainerGradeRatio } from '../../domain/profile/rider-settings';
+import { defaultProfile, defaultPreferences, maxDifficultyPct, trainerGradeRatio } from '../../domain/profile/rider-settings';
 import type { ControlMode, RiderProfile } from '../../domain/profile/rider-settings';
 import { createRouteCursor } from '../../domain/route/route-cursor';
 import type { RouteCursor } from '../../domain/route/route-cursor';
@@ -58,10 +58,6 @@ export interface DashboardSnapshot {
   readonly terrainGradeUnconfirmed: boolean;
   readonly confirmedMode: ControlMode | null;
 }
-
-const defaultProfile: RiderProfile = {
-  ftpW: null, riderMassKg: 75, bikeMassKg: 9, bikeType: 'road', units: 'metric',
-};
 
 function sameTarget(target: TrainerTarget, confirmed: TrainerTarget | null): boolean {
   if (!confirmed || target.mode !== confirmed.mode) return false;

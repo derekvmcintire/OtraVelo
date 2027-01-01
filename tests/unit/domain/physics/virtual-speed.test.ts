@@ -93,3 +93,8 @@ it.each([
   }
   expect(speedMps).toBeCloseTo(expectedMps, 5);
 });
+
+it('uses custom CdA for motion and rejects a nonpositive override', () => {
+  expect(step({ dragAreaM2: 0.25 })).toEqual(step({ bikeType: 'tt' }));
+  expect(stepVirtualSpeed({ ...roadStep, dragAreaM2: 0 })).toMatchObject({ error: { code: 'invalid-physics-input' } });
+});

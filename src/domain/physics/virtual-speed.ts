@@ -18,6 +18,7 @@ export interface VirtualSpeedInput {
   readonly gradeRatio: number;
   readonly riderMassKg: number;
   readonly bikeMassKg: number;
+  readonly dragAreaM2?: number;
   readonly bikeType: BikeType;
 }
 
@@ -42,6 +43,7 @@ export function stepVirtualSpeed(input: VirtualSpeedInput): VirtualSpeedResult {
     || !Number.isFinite(durationMs) || durationMs < 0 || durationMs > maxPhysicsStepMs
     || !Number.isFinite(gradeRatio)
     || !Number.isFinite(massKg) || !(riderMassKg > 0 && bikeMassKg > 0)
+    || (input.dragAreaM2 !== undefined && (!Number.isFinite(input.dragAreaM2) || input.dragAreaM2 <= 0))
     || !Object.hasOwn(bikePhysicsPresets, bikeType)
     || (measuredPowerW !== null && (!Number.isFinite(measuredPowerW) || measuredPowerW < 0))) {
     return { ok: false, error: { code: 'invalid-physics-input' } };
@@ -49,7 +51,8 @@ export function stepVirtualSpeed(input: VirtualSpeedInput): VirtualSpeedResult {
   if (durationMs === 0) return { ok: true, value: { speedMps, distanceM: 0 } };
   if (measuredPowerW === null) return { ok: false, error: { code: 'missing-measured-power' } };
 
-  const { rollingResistanceRatio, dragAreaM2 } = bikePhysicsPresets[bikeType];
+  const { rollingResistanceRatio } = bikePhysicsPresets[bikeType];
+  const dragAreaM2 = input.dragAreaM2 ?? bikePhysicsPresets[bikeType].dragAreaM2;
   const durationS = durationMs / 1_000;
   const slopeRad = Math.atan(gradeRatio);
   const gradeAndRollingLossMps = durationS * gravityMps2

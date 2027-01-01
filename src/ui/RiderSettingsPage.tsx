@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
-import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
+import { bikePhysicsPresets } from '../domain/physics/virtual-speed';
+import { defaultProfile, defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
 import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
 import { displayWeight, kilograms } from './rider-weight';
@@ -24,9 +25,10 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
   const [revision, setRevision] = useState(initial?.revision ?? 0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const profile = initial?.settings.profile;
-  const [imperial, setImperial] = useState(profile?.units === 'imperial');
-  const [massKg, setMassKg] = useState(profile?.riderMassKg);
+  const profile = initial?.settings.profile ?? defaultProfile;
+  const [bikeType, setBikeType] = useState(profile.bikeType);
+  const [imperial, setImperial] = useState(profile.units === 'imperial');
+  const [massKg, setMassKg] = useState(profile.riderMassKg);
   const [weight, setWeight] = useState(() => displayWeight(massKg, imperial));
   const prefs = initial?.settings.preferences ?? defaultPreferences;
 
@@ -36,14 +38,15 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
     const number = (key: string) => Number(fields.get(key));
     const settings = {
       profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: massKg,
-        bikeMassKg: number('bike'), bikeType: fields.get('type'), units: fields.get('units') },
+        bikeMassKg: number('bike'), bikeType,
+        ...(fields.get('drag') === '' ? {} : { dragAreaM2: number('drag') }), units: fields.get('units') },
       preferences: {
         replay: { scalePct: prefs.replay.scalePct, averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
         custom: { scalePct: prefs.custom.scalePct, mode: fields.get('customMode') },
         free: { difficultyPct: prefs.free.difficultyPct, mode: fields.get('freeMode') },
       },
     };
-    if (!validRiderSettings(settings)) { setStatus('Check the weights and preparation values.'); return; }
+    if (!validRiderSettings(settings)) { setStatus('Enter positive weights and CdA, or leave CdA blank. Check FTP and averaging.'); return; }
     setBusy(true);
     const result = await library.saveSettings(settings, revision);
     setBusy(false);
@@ -56,7 +59,7 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
     {onBack ? <button disabled={busy} onClick={onBack}>← Interval builder</button> : <a href="./">← OtraVelo</a>}<h1>Rider settings</h1>
     <form onSubmit={save}>
       <div><fieldset><legend>Rider profile</legend>
-        <label>FTP (W, optional)<input name="ftp" type="number" step="any" defaultValue={profile?.ftpW ?? ''} /></label>
+        <label>FTP (W, optional)<input name="ftp" type="number" step="any" defaultValue={profile.ftpW ?? ''} /></label>
         <label>Rider weight ({imperial ? 'lb' : 'kg'})<input required name="rider" type="number" step="any"
           value={weight} onChange={event => {
             setWeight(event.target.value);
@@ -72,10 +75,15 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
         </select></label>
       </fieldset>
       <fieldset><legend>Bike profile</legend>
-        <label>Bike weight (kg)<input required name="bike" type="number" step="any" defaultValue={profile?.bikeMassKg} /></label>
-        <label>Bike type<select name="type" defaultValue={profile?.bikeType ?? 'road'}>
+        <label>Bike weight (kg)<input required name="bike" type="number" step="any" defaultValue={profile.bikeMassKg} /></label>
+        <label>Bike type<select name="type" value={bikeType}
+          onChange={event => setBikeType(event.target.value as typeof bikeType)}>
           {Object.entries(bikeNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select></label>
+        <label>CdA (m², optional)<input name="drag" type="number" step="any" min="0"
+          placeholder={String(bikePhysicsPresets[bikeType].dragAreaM2)} defaultValue={profile.dragAreaM2} /></label>
+        <small>Preset CdA is {bikePhysicsPresets[bikeType].dragAreaM2} m². Your override applies across bike types.
+          Clear it to use the selected preset.</small>
       </fieldset></div>
       <div><fieldset><legend>Power replay</legend>
         <label>Averaging (s)<input name="averaging" required type="number" min=".001" step=".001" defaultValue={prefs.replay.averagingMs / 1000} /></label>
