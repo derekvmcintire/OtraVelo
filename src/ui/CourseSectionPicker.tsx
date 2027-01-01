@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { createRouteSection, routeSectionPoints, sectionElevationGain } from '../domain/route/route';
 import type { Route, RouteSection } from '../domain/route/route';
-import { RouteCrop, distanceUnit, type Bounds } from './RouteCrop';
+import { elevationText, RouteCrop, distanceUnit, type Bounds } from './RouteCrop';
 import { RouteTrace } from './RouteTrace';
 
 function SectionBounds({ route, imperial, startLabel, onRide }: { route: Route; imperial: boolean; startLabel: string; onRide?: (section: RouteSection) => void }): ReactElement {
@@ -14,9 +14,9 @@ function SectionBounds({ route, imperial, startLabel, onRide }: { route: Route; 
   const gainM = section.ok ? sectionElevationGain(section.value) : null;
   return <>
     <div className="course-trace"><RouteTrace segments={trace} /></div>
-    <RouteCrop bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} />
+    <RouteCrop course={route} bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} />
     {section.ok ? <div className="course-stats"><span>Selected distance <strong>{(section.value.lengthM / unit.divisor).toFixed(1)} {unit.label}</strong></span>
-      <span>Elevation gain <strong>{gainM === null ? 'Unavailable' : Math.round(gainM) + ' m'}</strong></span></div>
+      <span>Elevation gain <strong>{elevationText(gainM, imperial)}</strong></span></div>
       : <p role="alert">Select an end after the start within the course segment.</p>}
     {section.ok && onRide && <div className="ride-options"><button onClick={() => onRide(section.value)}>{startLabel}</button></div>}
   </>;

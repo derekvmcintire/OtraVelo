@@ -1,4 +1,5 @@
-import { useState, type ReactElement } from 'react';
+import type { Route } from '../domain/route/route';
+import { useMemo, useState, type ReactElement } from 'react';
 import './route-crop.css';
 
 export function distanceUnit(imperial: boolean): { divisor: number; label: string } {
@@ -7,10 +8,48 @@ export function distanceUnit(imperial: boolean): { divisor: number; label: strin
 
 export type Bounds = [number, number];
 
-export function RouteCrop({ bounds, limit, imperial, seconds = false, onChange }: {
-  bounds: Bounds; limit: number; imperial: boolean; seconds?: boolean; onChange: (next: Bounds) => void;
+export function elevationText(valueM: number | null, imperial: boolean): string {
+  if (valueM === null) return 'Unavailable';
+  return imperial ? Math.round(valueM * 3.28084) + ' ft' : Math.round(valueM) + ' m';
+}
+
+type Course = Route | readonly Route[];
+
+function elevationProfile(course: Course) {
+  const segments = 'points' in course ? [course] : course;
+  let lengthM = 0, lowM = Infinity, highM = -Infinity;
+  for (const segment of segments) {
+    lengthM += segment.lengthM;
+    for (const { elevationM } of segment.points) {
+      if (elevationM === null) continue;
+      lowM = Math.min(lowM, elevationM);
+      highM = Math.max(highM, elevationM);
+    }
+  }
+  if (!lengthM || lowM === Infinity) return null;
+
+  // Match replaySections' cumulative GPS distance without joining separate tracks.
+  let offsetM = 0;
+  const path = segments.map(segment => {
+    const trace = segment.points.map(({ elevationM, distanceM }, i, points) => {
+      if (elevationM === null) return '';
+      const x = (offsetM + distanceM) / lengthM * 600;
+      const y = highM === lowM ? 40 : 74 - (elevationM - lowM) / (highM - lowM) * 68;
+      const isolated = points[i - 1]?.elevationM == null && points[i + 1]?.elevationM == null;
+      return (points[i - 1]?.elevationM == null ? 'M' : 'L') + x + ' ' + y + (isolated ? 'h0' : '');
+    }).join(' ');
+    offsetM += segment.lengthM;
+    return trace;
+  }).join(' ');
+  return { path, lowM, highM, lengthM };
+}
+
+export function RouteCrop({ course, bounds, limit, imperial, seconds = false, onChange }: {
+  course: Course; bounds: Bounds; limit: number; imperial: boolean; seconds?: boolean; onChange: (next: Bounds) => void;
 }): ReactElement {
-  const { divisor, label } = seconds ? { divisor: 1000, label: 's' } : distanceUnit(imperial);
+  const profile = useMemo(() => elevationProfile(course), [course]);
+  const unit = distanceUnit(imperial);
+  const { divisor, label } = seconds ? { divisor: 1000, label: 's' } : unit;
   const [draft, setDraft] = useState<{ index: number; text: string }>();
   const format = (value: number) => seconds ? String(value / divisor) : (value / divisor).toFixed(1);
   const labels = ['Start', 'Finish'];
@@ -34,6 +73,15 @@ export function RouteCrop({ bounds, limit, imperial, seconds = false, onChange }
             if (Number.isFinite(valueAsNumber)) update(i, valueAsNumber * divisor);
           }} />
       </label>)}</div>
+    {profile && <div className="crop-elevation">
+      <small>Elevation {elevationText(profile.lowM, imperial)} – {elevationText(profile.highM, imperial)}</small>
+      <svg viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-label="Course elevation over distance">
+        <rect x={bounds[0] / limit * 600} width={(bounds[1] - bounds[0]) / limit * 600}
+          height="80" fill="var(--crop-color)" fillOpacity=".22" stroke="var(--crop-color)" />
+        <path d={profile.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <small>0 {unit.label}<span>{((seconds ? profile.lengthM : limit) / unit.divisor).toFixed(2)} {unit.label}</span></small>
+    </div>}
     <div className="crop-slider">
       <div className="crop-track"><span style={{ left: bounds[0] / limit * 100 + '%', right: (1 - bounds[1] / limit) * 100 + '%' }} /></div>
       {labels.map((name, i) => <input key={name} type="range" min="0" max={limit} step="any"

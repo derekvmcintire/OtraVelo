@@ -11,9 +11,9 @@ import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs, withinReplayLimits } from
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
 import { RouteTrace } from './RouteTrace';
-import { routeSectionPoints, type Route, type RouteSection } from '../domain/route/route';
+import { routeSectionPoints, sectionElevationGain, type Route, type RouteSection } from '../domain/route/route';
 import { replayAxis, replaySections } from '../domain/workout/replay-crop';
-import { RouteCrop, type Bounds } from './RouteCrop';
+import { elevationText, RouteCrop, type Bounds } from './RouteCrop';
 
 export function ReplayPreparation({ segments, source, entry, library, settings, onRide }: {
   segments: readonly Route[]; source: ReplaySource; entry: RouteEntry; library: RouteLibrary; settings: RiderSettings | null;
@@ -25,6 +25,11 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
   const limit = axis?.lengthM ?? spanMs;
   const [bounds, setBounds] = useState<Bounds>([0, limit]);
   const sections = replaySections(segments, bounds[0] / limit, bounds[1] / limit);
+  const imperial = settings?.profile.units === 'imperial';
+  const gainM = sections.reduce<number | null>((sum, section) => {
+    const gain = sectionElevationGain(section);
+    return sum === null || gain === null ? null : sum + gain;
+  }, sections.length ? 0 : null);
   const [draftAveraging, setAveraging] = useState<string>();
   const [draftScale, setScale] = useState<string>();
   const averaging = draftAveraging ?? String(initial.averagingMs / 1000);
@@ -62,8 +67,9 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
     {segments.length ? <div className="course-trace"><RouteTrace segments={sections.map(section => ({
       points: routeSectionPoints(section),
     }))} /></div> : <p>No GPS track in this file.</p>}
-    <RouteCrop bounds={bounds} limit={limit} seconds={!axis} imperial={settings?.profile.units === 'imperial'}
-      onChange={setBounds} /></section>
+    <RouteCrop course={segments} bounds={bounds} limit={limit} seconds={!axis} imperial={imperial}
+      onChange={setBounds} />
+    {segments.length > 0 && <p aria-live="polite">Elevation gain <strong>{elevationText(gainM, imperial)}</strong></p>}</section>
     <section><h3>Power replay</h3><div className="replay-inputs">
       <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       <label>Power scale (%)<input type="number" min="0" step="any" value={scale} onChange={e => setScale(e.target.value)} /></label>
