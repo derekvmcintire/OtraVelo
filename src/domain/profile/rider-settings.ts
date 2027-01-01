@@ -7,9 +7,14 @@ export interface RiderProfile {
   readonly ftpW: number | null;
   readonly riderMassKg: number;
   readonly bikeMassKg: number;
+  readonly dragAreaM2?: number;
   readonly bikeType: BikeType;
   readonly units: 'metric' | 'imperial';
 }
+
+export const defaultProfile: RiderProfile = {
+  ftpW: null, riderMassKg: 75, bikeMassKg: 9, bikeType: 'road', units: 'metric',
+};
 
 export interface PreparationPreferences {
   readonly replay: { readonly scalePct: number; readonly averagingMs: number; readonly mode: ControlMode };
@@ -57,6 +62,7 @@ function mode(value: unknown): value is ControlMode {
 export function validRiderProfile(profile: unknown): profile is RiderProfile {
   if (!object(profile)) return false;
   return (profile.ftpW === null || positive(profile.ftpW))
+    && (profile.dragAreaM2 === undefined || positive(profile.dragAreaM2))
     && positive(profile.riderMassKg) && positive(profile.bikeMassKg)
     && typeof profile.bikeType === 'string' && Object.hasOwn(bikePhysicsPresets, profile.bikeType)
     && (profile.units === 'metric' || profile.units === 'imperial');

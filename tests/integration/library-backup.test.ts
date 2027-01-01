@@ -24,7 +24,7 @@ it('reopens every original, definition revision, ride and rider setting in a cle
     blocks: [{ durationMs: 1000, targetW: 0 }] }));
   value(await from.save('route', 'Edited', 1, { ...route, points: [...route.points].reverse() }));
   value(await from.save('custom', 'Custom', 0, plan));
-  value(await from.saveSettings({ profile: { bikeType: 'tt', units: 'imperial', ftpW: 250, riderMassKg: 70, bikeMassKg: 8 },
+  value(await from.saveSettings({ profile: { bikeType: 'tt', dragAreaM2: 0.29, units: 'imperial', ftpW: 250, riderMassKg: 70, bikeMassKg: 8 },
     preferences: defaultPreferences }, 0));
   const timing = { startedAtMs: 0, startedAtUtcMs: 10000, endedAtMs: 1000, activeDurationMs: 1000 };
   for (const id of ['completed', 'interrupted', 'recovered']) {
