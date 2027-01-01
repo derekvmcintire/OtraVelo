@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DashboardPlan } from '../application/ride/ride-dashboards';
 import { prepareFreeRide } from '../application/ride/free-ride-preparation';
-import { defaultPreferences } from '../domain/profile/rider-settings';
+import { maxDifficultyPct, defaultPreferences } from '../domain/profile/rider-settings';
 import { routeSectionPoints } from '../domain/route/route';
 import type { Route } from '../domain/route/route';
 import { elevationText, RouteCrop, distanceUnit, type Bounds } from './RouteCrop';
@@ -28,7 +28,7 @@ function FreeRideSection({ route, imperial, difficultyPct, onDifficultyChange, o
     <RouteCrop course={route} bounds={bounds} limit={route.lengthM} imperial={imperial} onChange={setBounds} /></div>
     <div><h3>Ride setup</h3><p>No workout target. Ride at your own pace.</p>
     <div className="free-ride-fields">
-      <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max="100" step="any"
+      <label>Terrain difficulty ({difficultyPct}%)<input name="difficulty" type="range" min="0" max={maxDifficultyPct} step="any"
         value={difficultyPct} onChange={event => onDifficultyChange(event.target.valueAsNumber)} /></label>
     </div>
     {prepared.ok ? <div className="course-stats" aria-live="polite">

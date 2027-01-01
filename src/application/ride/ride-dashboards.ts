@@ -1,5 +1,6 @@
 import { connectedSource } from '../devices/device-roles';
 import { maxPhysicsStepMs, stepVirtualSpeed } from '../../domain/physics/virtual-speed';
+import { defaultPreferences, maxDifficultyPct, trainerGradeRatio } from '../../domain/profile/rider-settings';
 import type { ControlMode, RiderProfile } from '../../domain/profile/rider-settings';
 import { createRouteCursor } from '../../domain/route/route-cursor';
 import type { RouteCursor } from '../../domain/route/route-cursor';
@@ -54,6 +55,7 @@ export interface DashboardSnapshot {
   readonly selectedMode: ControlMode;
   readonly adjustment: Adjustment | null;
   readonly checkpointFailed: boolean;
+  readonly terrainGradeUnconfirmed: boolean;
   readonly confirmedMode: ControlMode | null;
 }
 
@@ -89,7 +91,7 @@ export function createRideDashboards(
   let distanceM = 0;
   let blocks = plan.blocks;
   let intensityPct = 100;
-  let difficultyPct = plan.difficultyPct ?? 100;
+  let difficultyPct = plan.difficultyPct ?? defaultPreferences.free.difficultyPct;
   let resistancePct = 0;
   let selectedMode: ControlMode = plan.mode ?? 'uncontrolled';
 
@@ -121,6 +123,9 @@ export function createRideDashboards(
       routePosition: position ?? null,
       gradeRatio: position?.gradeRatio ?? null,
       elevationM: position?.elevationM ?? null,
+      terrainGradeUnconfirmed: selectedMode === 'terrain' && session.phase === 'active' && control?.pendingId === null
+        && (position?.gradeRatio == null || control.acknowledged?.mode !== 'terrain'
+          || control.acknowledged.gradeRatio !== trainerGradeRatio(position.gradeRatio, difficultyPct)),
       confirmedMode: control ? (control.pendingId === null ? control.acknowledged?.mode ?? null : null) : 'uncontrolled',
     };
   }
@@ -149,7 +154,7 @@ export function createRideDashboards(
     }
     if (selectedMode === 'erg' && targetW !== null) target = { mode: 'erg', powerW: targetW };
     if (selectedMode === 'terrain' && position?.gradeRatio != null) {
-      target = { mode: 'terrain', gradeRatio: position.gradeRatio * difficultyPct / 100 };
+      target = { mode: 'terrain', gradeRatio: trainerGradeRatio(position.gradeRatio, difficultyPct) };
     }
     if (selectedMode === 'manual') target = { mode: 'manual', resistancePct };
     const current = trainer.state();
@@ -258,7 +263,7 @@ export function createRideDashboards(
           intensityPct = nextPct;
           blocks = scaleRemainingBlocks(plan.blocks ?? [], blocks ?? [], session.activeElapsedMs, intensityPct);
           break;
-        case 'difficulty': difficultyPct = Math.min(100, nextPct); break;
+        case 'difficulty': difficultyPct = Math.min(maxDifficultyPct, nextPct); break;
         case 'resistance': resistancePct = Math.min(100, nextPct); break;
       }
       record();

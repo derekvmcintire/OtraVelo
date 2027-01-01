@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
-import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
+import { maxDifficultyPct, defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
 import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
 import './rider-settings.css';
@@ -74,7 +74,7 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
         {modeField('customMode', 'Workout control', prefs.custom.mode)}
       </fieldset>
       <fieldset><legend>Free ride</legend>
-        <label>Gradient difficulty (%)<input required name="difficulty" type="number" min="0" max="100" step="any" defaultValue={prefs.free.difficultyPct} /></label>
+        <label>Gradient difficulty (%)<input required name="difficulty" type="number" min="0" max={maxDifficultyPct} step="any" defaultValue={prefs.free.difficultyPct} /></label>
         {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
       </fieldset>
       </div>

@@ -124,3 +124,16 @@ it('cancels a delayed launch when replay scale changes without cancelling a prev
   expect(launch).toHaveBeenCalledExactlyOnceWith(80);
   db.close();
 });
+
+it('stores terrain difficulty through 200% and rejects invalid replacements', async () => {
+  const db = value(await openIndexedLibrary(crypto.randomUUID()));
+  const preferences = (difficultyPct: number) => ({ ...settings.preferences, free: { ...settings.preferences.free, difficultyPct } });
+  expect(defaultPreferences.free.difficultyPct).toBe(100);
+  const saved = value(await db.saveSettings({ ...settings, preferences: preferences(200) }, 0));
+  for (const invalid of [-1, 200.01, NaN, Infinity]) {
+    expect(await db.saveSettings({ ...settings, preferences: preferences(invalid) }, saved.revision))
+      .toMatchObject({ error: { code: 'invalid-entry' } });
+  }
+  expect(value(await db.loadSettings())?.settings.preferences.free.difficultyPct).toBe(200);
+  db.close();
+});

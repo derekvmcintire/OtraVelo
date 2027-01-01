@@ -22,6 +22,16 @@ export interface RiderSettings {
   readonly preferences: PreparationPreferences;
 }
 
+export const maxDifficultyPct = 200;
+
+export function trainerGradeRatio(gradeRatio: number, difficultyPct: number): number {
+  return gradeRatio * (difficultyPct / 100);
+}
+
+export function validDifficulty(value: unknown): value is number {
+  return nonnegative(value) && value <= maxDifficultyPct;
+}
+
 export const defaultPreferences: PreparationPreferences = {
   replay: { scalePct: 100, averagingMs: 30_000, mode: 'uncontrolled' },
   custom: { scalePct: 100, mode: 'uncontrolled' },
@@ -58,6 +68,6 @@ export function validRiderSettings(value: unknown): value is RiderSettings {
   return object(replay) && nonnegative(replay.scalePct) && positive(replay.averagingMs)
     && Number.isSafeInteger(replay.averagingMs) && mode(replay.mode)
     && object(custom) && nonnegative(custom.scalePct) && mode(custom.mode)
-    && object(free) && nonnegative(free.difficultyPct) && free.difficultyPct <= 100
+    && object(free) && validDifficulty(free.difficultyPct)
     && mode(free.mode) && free.mode !== 'erg';
 }
