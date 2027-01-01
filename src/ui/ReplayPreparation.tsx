@@ -11,6 +11,7 @@ import { generateReplayBlocks, scaleReplayBlocks } from '../domain/workout/repla
 import { maxIntervalMs, maxReplayBlocks, maxWorkoutMs, withinReplayLimits } from '../domain/workout/workout-limits';
 import type { ReplayBlock, ReplaySource } from '../domain/workout/replay-blocks';
 
+import { initialAverageSeconds, validAverageSeconds } from './replay-averaging';
 import { RouteTrace } from './RouteTrace';
 import { routeSectionPoints, sectionElevationGain, type Route, type RouteSection } from '../domain/route/route';
 import { replayAxis, replaySections } from '../domain/workout/replay-crop';
@@ -33,14 +34,15 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
   }, sections.length ? 0 : null);
   const [draftAveraging, setAveraging] = useState<string>();
   const { valid, controls, scalePct, difficultyPct } = useWorkoutSetup('replay', settings);
-  const averaging = draftAveraging ?? String(initial.averagingMs / 1000);
+  const averaging = draftAveraging ?? String(initialAverageSeconds(initial.averagingMs));
   const [name, setName] = useState(entry.name + ' replay');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [startMs, endMs] = bounds.map(value => axis ? axis.timeMs(value) : Math.round(value));
-  const averagingMs = Math.round(Number(averaging) * 1000);
+  const seconds = Number(averaging);
+  const averagingMs = validAverageSeconds(seconds) ? seconds * 1000 : 0;
   const preview = useMemo(() => {
-    if (!valid) return null;
+    if (!valid || !averagingMs) return null;
     const result = generateReplayBlocks(source, averagingMs, { startMs, endMs });
     if (!result.ok || !result.value.some(block => block.targetW !== null)) return null;
     const blocks = scaleReplayBlocks(result.value, scalePct);
@@ -70,10 +72,13 @@ export function ReplayPreparation({ segments, source, entry, library, settings, 
       onChange={setBounds} />
     {segments.length > 0 && <p aria-live="polite">Elevation gain <strong>{elevationText(gainM, imperial)}</strong></p>}</section>
     <section><h3>Power replay</h3><div className="replay-inputs">
-      <label>Averaging (s)<input type="number" min="0.001" step="0.001" value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
+      <label>Averaging (s) {averagingMs > 0 && <strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong>}
+        <input type="number" min="30" step="30" max={maxIntervalMs / 1000} required aria-invalid={!averagingMs}
+          value={averaging} onChange={e => setAveraging(e.target.value)} /></label>
       {controls}
     </div>
-    {!withinReplayLimits(endMs - startMs, averagingMs) && averagingMs > 0 && endMs > startMs
+    {!averagingMs ? <p role="alert">Enter a multiple of 30 seconds from 30 to {maxIntervalMs / 1000}.</p>
+      : !withinReplayLimits(endMs - startMs, averagingMs) && endMs > startMs
       ? <p role="alert">Choose up to {maxWorkoutMs / 3600000} hours with an averaging time up to {maxIntervalMs / 3600000} hours.
         Increase averaging or shorten the window to stay within {maxReplayBlocks} blocks.</p>
       : preview ? <><small>Planned power · 0–{preview.peak.toFixed(0)} W</small><svg role="img" aria-label="Planned power over workout time" viewBox="0 0 600 80">

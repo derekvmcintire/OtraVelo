@@ -34,7 +34,7 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
       profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: number('rider'),
         bikeMassKg: number('bike'), bikeType: fields.get('type'), units: fields.get('units') },
       preferences: {
-        replay: { scalePct: prefs.replay.scalePct, averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
+        replay: { ...prefs.replay, mode: fields.get('replayMode') },
         custom: { scalePct: prefs.custom.scalePct, mode: fields.get('customMode') },
         free: { difficultyPct: prefs.free.difficultyPct, mode: fields.get('freeMode') },
       },
@@ -65,7 +65,6 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
         </select></label>
       </fieldset></div>
       <div><fieldset><legend>Power replay</legend>
-        <label>Averaging (s)<input name="averaging" required type="number" min=".001" step=".001" defaultValue={prefs.replay.averagingMs / 1000} /></label>
         {modeField('replayMode', 'Replay control', prefs.replay.mode)}
       </fieldset>
       <fieldset><legend>Custom workout</legend>
