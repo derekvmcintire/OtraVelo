@@ -125,8 +125,11 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       <div className="interval-fields">
         <label>Duration (min)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 60_000 : ''}
           onChange={e => edit(index, { durationMs: e.target.valueAsNumber * 60_000 })} /></label>
-        <label>Target<input type="number" min="0" step="any" value={Number.isFinite(row.target) ? row.target : ''}
-          onChange={e => edit(index, { target: e.target.valueAsNumber })} /></label>
+        {/* Native number controls step from min. Keep the offset of manually entered watts. */}
+        <label>Target<input type="number" step={row.unit === 'watts' ? 10 : 'any'}
+          min={row.unit === 'watts' && Number.isFinite(row.target) ? row.target % 10 : 0}
+          value={Number.isFinite(row.target) ? row.target : ''}
+          onChange={e => edit(index, { target: row.unit === 'watts' ? Math.max(0, e.target.valueAsNumber) : e.target.valueAsNumber })} /></label>
         <label>Target unit<select value={row.unit} onChange={e => edit(index, { unit: e.target.value === 'watts' ? 'watts' : 'percent-ftp' })}>
           <option value="watts">Watts</option><option value="percent-ftp" disabled={ftpW === null}>% FTP</option></select></label>
         <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W'
