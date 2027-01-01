@@ -51,7 +51,8 @@
 .dashboard-title { grid-area: title; }
 .dashboard-mode { grid-area: mode; }
 .dashboard-charts { grid-area: charts; min-width: 0; display: flex; flex-direction: column; gap: .45rem; }
-.dashboard-live-metrics { grid-area: metrics; margin: 0; align-content: start; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .45rem; }
+.dashboard-live-metrics { grid-area: metrics; min-width: 0; }
+.dashboard-live-metrics .dashboard-metrics { margin: 0; align-content: start; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .45rem; }
 .ride-dashboard .dashboard-controls { grid-area: controls; margin: 0; color: var(--ov-text); background: var(--ov-panel); border: 1px solid var(--ov-inset); z-index: 1; }
 .ride-dashboard .dashboard-elapsed strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .ride-dashboard .dashboard-shortcuts, .ride-dashboard .dashboard-axis, .ride-dashboard .dashboard-metrics dt { color: var(--ov-muted); }
@@ -84,3 +85,12 @@
 
 .route-progress-key { color: var(--ov-muted); font-size: .75rem; margin: .15rem .5rem; }
 .route-progress-key span { color: var(--ov-accent); }
+.dashboard-live-metrics button, .metric-editor select { font-size: .875rem; padding: .3rem .6rem; }
+.dashboard-live-metrics button:disabled { opacity: .55; }
+.dashboard-live-metrics .dashboard-metrics { margin-top: .4rem; }
+.lap-readings { border-top: 2px solid var(--ov-accent); margin-top: .6rem; padding-top: .6rem; }
+.metric-editor { background: var(--ov-panel); color: var(--ov-text); width: min(26rem, 85vw); border: 1px solid var(--ov-inset); border-radius: var(--ov-radius); }
+.metric-editor::backdrop { background: #0009; }
+.metric-editor h3 { font-size: .9rem; color: var(--ov-accent); margin: .6rem 0 .2rem; }
+.metric-row { display: flex; align-items: center; gap: .4rem; padding: .12rem 0; }
+.metric-row > :first-child { flex: 1; }

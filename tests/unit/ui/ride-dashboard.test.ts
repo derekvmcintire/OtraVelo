@@ -51,3 +51,21 @@ it('preserves short saved targets and warns before launching a short final repla
   blocks[1].durationMs = 500;
   expect(render()).toContain('<button');
 });
+
+it('shows ten readings including both lap values and keeps real zero distinct from missing data', () => {
+  const plan = { name: 'Free', section: null, blocks: null };
+  const clock = createManualClock();
+  const ride = createRideDashboards(plan, clock, () => ({ selectedPowerW: 0, cadenceRpm: 0, heartRateBpm: null }));
+  const render = () => renderToStaticMarkup(createElement(RideDashboard, { plan, ride, onEnd() {} }));
+  clock.advanceBy(1000);
+  ride.tick();
+  const markup = render();
+  expect(markup.match(/<dt>/g)).toHaveLength(10);
+  expect(markup).toContain('All 10 slots are full');
+  expect(markup).toContain('<dt>Lap Active Time</dt><dd>0:01</dd>');
+  expect(markup).toContain('<dt>Lap Avg Power</dt><dd>0 W</dd>');
+  expect(markup).toContain('<dt>Heart rate</dt><dd>—</dd>');
+  expect(markup).toMatch(/<button disabled=""[^>]*>Previous lap/);
+  ride.markLap();
+  expect(render()).toContain('<button aria-pressed="false">Previous lap');
+});

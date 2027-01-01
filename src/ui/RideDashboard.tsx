@@ -7,19 +7,12 @@ import { RouteTrace } from './RouteTrace';
 import { firstPassTrace } from './route-trace-progress';
 import './ride-dashboard.css';
 import './desktop-theme.css';
-import { workoutIntervalAt } from '../domain/workout/replay-blocks';
+import type { MetricPreferences } from '../application/ports/metric-preferences';
+import { LiveMetrics } from './LiveMetrics';
+import { elapsed } from './ride-time';
 
 const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Terrain difficulty', resistance: 'Manual resistance' };
 const modeLabels = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
-
-function elapsed(ms: number): string {
-  const seconds = Math.floor(ms / 1_000);
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-}
-
-function reading(value: number | null, unit: string, precision = 0): string {
-  return value === null ? '—' : value.toFixed(precision) + ' ' + unit;
-}
 
 function WorkoutChart({ blocks, workout }: {
   blocks: NonNullable<DashboardPlan['blocks']>;
@@ -76,7 +69,8 @@ function TerrainChart({ section, points, snapshot, imperial, zoom, setZoom }: {
   </section>;
 }
 
-export function RideDashboard({ plan, ride, onEnd }: {
+export function RideDashboard({ plan, ride, metrics, onEnd }: {
+  metrics?: MetricPreferences;
   plan: DashboardPlan; ride: RideDashboards; onEnd: () => void;
 }): ReactElement {
   const [snapshot, setSnapshot] = useState(ride.snapshot);
@@ -89,10 +83,9 @@ export function RideDashboard({ plan, ride, onEnd }: {
     const trace = section?.isClosed ? [...points, points[0]] : points;
     return { points, segments: section ? [{ points: trace }] : [] };
   }, [section]);
-  const { session, readings, targetW, speedMps, distanceM, gradeRatio, elevationM, confirmedMode, selectedMode, availableModes, adjustment, blocks, checkpointFailed } = snapshot;
+  const { session, confirmedMode, selectedMode, availableModes, adjustment, blocks, checkpointFailed } = snapshot;
   const paused = session.phase === 'paused';
   const imperial = plan.profile?.units === 'imperial';
-  const distanceUnit = imperial ? 'mi' : 'km';
 
   useEffect(() => {
     let previousWorkout = ride.snapshot().session.workout?.status;
@@ -137,39 +130,19 @@ export function RideDashboard({ plan, ride, onEnd }: {
   const elevation = <TerrainChart section={section} points={terrain.points} snapshot={snapshot}
     imperial={imperial} zoom={zoom} setZoom={setZoom} />;
   const workoutView = view === 'workout' && blocks !== null && session.workout !== null;
-  const interval = blocks && session.workout?.status === 'active' ? workoutIntervalAt(blocks, session.workout.elapsedMs) : null;
   return <main className="ride-dashboard" data-view={view}>
     <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
       {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
-    <dl className="dashboard-metrics dashboard-live-metrics">
-      <div className="dashboard-primary-metric"><dt>Measured power</dt><dd>{reading(readings.selectedPowerW, 'W')}</dd></div>
-      {session.workout?.status === 'active' && !paused && <div><dt>Planned power</dt><dd>{reading(targetW, 'W')}</dd></div>}
-      <div><dt>Distance</dt><dd>{reading(distanceM / (imperial ? 1_609.344 : 1_000), distanceUnit, 3)}</dd></div>
-      <div><dt>Virtual speed</dt><dd>{reading(speedMps === null ? null : speedMps * (imperial ? 2.23694 : 3.6), imperial ? 'mph' : 'km/h', 1)}</dd></div>
-      <div><dt>Cadence</dt><dd>{reading(readings.cadenceRpm, 'rpm')}</dd></div>
-      <div><dt>Heart rate</dt><dd>{reading(readings.heartRateBpm, 'bpm')}</dd></div>
-      <div><dt>Course grade</dt><dd>{reading(gradeRatio === null ? null : gradeRatio * 100, '%', 1)}</dd></div>
-      <div><dt>Elevation</dt><dd>{reading(imperial && elevationM !== null ? elevationM * 3.28084 : elevationM, imperial ? 'ft' : 'm')}</dd></div>
-      {workoutView && interval && <><div><dt>Interval remaining</dt><dd>{elapsed(interval.remainingMs)}</dd></div>
-        <div><dt>Next target</dt><dd>{interval.next ? reading(interval.next.targetW, 'W') : 'Final interval'}</dd></div></>}
-    </dl>
+    <LiveMetrics riderMassKg={plan.profile?.riderMassKg} snapshot={snapshot} imperial={imperial} workout={!!plan.blocks} preferences={metrics} />
     <div className="dashboard-heading dashboard-mode"><div className="dashboard-views" role="group" aria-label="Ride dashboard">
       {plan.blocks && <button aria-pressed={view === 'workout'} onClick={() => setView('workout')}>Workout</button>}
       <button aria-pressed={view === 'terrain'} onClick={() => setView('terrain')}>Terrain</button>
-      <button aria-pressed={view === 'laps'} onClick={() => setView('laps')}>Laps</button>
     </div><p>Trainer mode <strong>{confirmedMode === null ? 'Unknown' : modeLabels[confirmedMode]}</strong></p></div>
     <div className="dashboard-charts">
-      {view === 'laps' ? <section className="dashboard-panel"><h2>Lap metrics</h2>
-        {[snapshot.laps.current, snapshot.laps.previous].map((lap, index) => lap && <div key={lap.number}>
-          <h3>{index === 0 ? 'Current' : 'Last completed'} lap · {lap.number}</h3>
-          <dl className="dashboard-metrics"><div><dt>Active lap time</dt><dd>{elapsed(lap.durationMs)}</dd></div>
-            <div><dt>Average measured power</dt><dd>{reading(lap.averagePowerW, 'W')}</dd></div></dl>
-        </div>)}
-        {!snapshot.laps.previous && <p>No completed laps yet.</p>}
-      </section> : <>{course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}</>}
+      {course}{elevation}{workoutView && blocks && session.workout && <WorkoutChart blocks={blocks} workout={session.workout} />}
     </div>
     <section className="dashboard-controls" aria-label="Ride controls">
       <div className="dashboard-elapsed">Ride time<strong>{elapsed(session.activeElapsedMs)}</strong></div>
