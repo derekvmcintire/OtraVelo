@@ -18,3 +18,4 @@ body:has(.interval-builder) { background: var(--ov-surface); }
 .builder-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 1rem; }
 .builder-grid section { padding: 1rem; border-radius: .6rem; background: var(--ov-panel); }
 @media(max-width:1050px) { .builder-grid { grid-template-columns: 1fr; } }
+.interval-builder .workout-unit { width: fit-content; margin-top: .6rem; }
