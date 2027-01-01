@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import type { LibraryResult } from '../application/ports/library-result';
 import type { RideCheckpoint, RideJournal } from '../application/ports/ride-journal';
 import type { RideHistory } from '../application/ride/ride-history';
-import { historyOrder, rideDuration, rideSummaryLink } from './ride-history-format';
+import { historyOrder, rideDuration, rideStart, rideSummaryLink } from './ride-history-format';
 import type { HistoryPeriod } from '../application/ride/history-period';
 import { HistoryTotals } from './HistoryTotals';
 import { RideSummary } from './RideSummary';
@@ -53,7 +53,7 @@ function RideList({ history, period, setPeriod, oldest, setOldest }: {
     </select></label><h1>History</h1>
     {rows === null ? <p role="status">Loading rides…</p> : !rows.ok ? <p role="alert">Could not load ride history.</p>
       : <div className="history-grid">{rows.value.length === 0 ? <p>No recorded rides yet.</p> : <ul>{ordered.map(row => <li key={row.sessionId}>
-        <time dateTime={new Date(row.timing.startedAtUtcMs).toISOString()}>{new Date(row.timing.startedAtUtcMs).toLocaleString()}</time>
+        <time dateTime={new Date(row.timing.startedAtUtcMs).toISOString()}>{rideStart(row.timing.startedAtUtcMs)}</time>
         <span>{statusLabels[row.status]} · {rideDuration(row.timing.activeDurationMs)} active</span>
         <div className="ride-options">{row.status === 'recording'
           ? <button disabled={recovering} onClick={() => void recover(row)}>Recover ride</button>
