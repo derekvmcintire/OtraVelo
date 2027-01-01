@@ -213,3 +213,11 @@ export function workoutIntervalAt(blocks: readonly ReplayBlock[], elapsedMs: num
   }
   return null;
 }
+
+/** Saved window blocks already include their scale. Only legacy blocks are a baseline. */
+export function savedReplayTargets(saved: { blocks: readonly ReplayBlock[]; selection?: ReplaySelection },
+  original: readonly ReplayBlock[] | undefined, scalePct: number): readonly ReplayBlock[] | null {
+  if (!saved.selection) return scaleReplayBlocks(saved.blocks, scalePct);
+  if (scalePct === saved.selection.scalePct) return saved.blocks;
+  return original ? scaleReplayBlocks(original, scalePct) : null;
+}

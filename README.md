@@ -66,3 +66,9 @@ The elevation profile shows the full course with the selection highlighted. Gaps
 A workout or selected replay window can span up to 24 hours. Each interval or averaging period can last up to 12 hours. The builder supports 500 editable intervals, including fractional minutes. Replays support 10,000 blocks, counting a final partial block. The estimate uses the whole selected window before removing pauses. Increase the averaging time or shorten the window to reduce the count.
 
 These limits bound chart size and per-second power calculations. They also apply to saved definitions and backup restores. An unsupported backup leaves the current library intact.
+
+## Ride setup preferences
+
+Power Replay and Custom Workout have separate power scales. Terrain difficulty is shared across preparation screens. Changes, including zero, stay in memory while you navigate Routes, Workouts and History and start additional rides. Reloading the library, opening a new tab or leaving the library page starts a fresh session. The initial values come from existing rider preferences, or 100% when unset.
+
+A saved replay starts at its recorded scale unless you have chosen a replay scale this session. Changing that scale uses the original FIT window. For older replays without a window, the stored blocks are the 100% baseline. Setup changes leave the saved definitions and source files untouched.

@@ -1,3 +1,4 @@
+import { RideSetupSession } from './RideSetup';
 import type { MetricPreferences } from '../application/ports/metric-preferences';
 import './route-browser.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -132,7 +133,7 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
   const configuring = ['choose', 'free', 'custom', 'replay'].includes(page);
   const rideType = page === 'custom' && preview?.options.freeRide ? 'custom'
     : preview?.options.replay && (page === 'replay' || !preview.options.freeRide) ? 'replay' : 'free';
-  return <div className="route-library">
+  return <RideSetupSession><div className="route-library">
     <LibraryHeader current={ride ? undefined : workoutsOpen ? 'workouts' : historyOpen ? 'history' : 'routes'}
       riding={!!ride && !ride.ended} saving={ride?.ended && !recordingSaved}
       onNavigate={() => { if (ride?.ended && recordingSaved) setRide(null); }}>
@@ -186,9 +187,9 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
           {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?
             <ReplayPreparation key={selected.id}
           segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
-          onRide={(blocks, section) => {
+          onRide={(blocks, section, difficultyPct) => {
             startRide({ name: selected.name, blocks, section, profile: settings?.profile,
-              mode: settings?.preferences.replay.mode, difficultyPct: settings?.preferences.free.difficultyPct });
+              mode: settings?.preferences.replay.mode, difficultyPct });
           }} /> : rideType === 'custom' ? <RouteWorkoutPreparation key={selected.id}
             segments={preview.segments} settings={settings} library={library} onRide={startRide} />
           : <FreeRidePreparation imperial={settings?.profile.units === 'imperial'} key={selected.id}
@@ -204,5 +205,5 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
       </section>
     </div></main>}
     </div>
-  </div>;
+  </div></RideSetupSession>;
 }

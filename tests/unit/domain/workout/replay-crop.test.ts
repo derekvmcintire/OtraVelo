@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { getDefaultCourse } from '../../../../src/domain/route/default-course';
 import { replayAxis, replaySections } from '../../../../src/domain/workout/replay-crop';
-import { generateReplayBlocks } from '../../../../src/domain/workout/replay-blocks';
+import { generateReplayBlocks, savedReplayTargets } from '../../../../src/domain/workout/replay-blocks';
 
 function source(distances: (number | null)[]) {
   return { timerEvents: [], records: distances.map((distanceM, i) => ({
@@ -38,4 +38,18 @@ it('clips each intersecting segment without changing the underlying route', () =
   expect(sections[1].endDistanceM).toBeCloseTo(lengthM / 2);
   expect(replaySections([route], 0, 1)[0].endDistanceM).toBe(lengthM);
   expect(replaySections([route], .5, .5)).toEqual([]);
+});
+
+it('rescales saved windows from source even at zero and preserves legacy blocks', () => {
+  const original = [{ durationMs: 1000, targetW: 200 }];
+  for (const scalePct of [0, 50]) {
+    const saved = { selection: { startMs: 0, endMs: 1000, averagingMs: 1000, scalePct },
+      blocks: [{ durationMs: 1000, targetW: scalePct * 2 }] };
+    expect(savedReplayTargets(saved, undefined, scalePct)).toBe(saved.blocks);
+    expect(savedReplayTargets(saved, undefined, 75)).toBeNull();
+    expect(savedReplayTargets(saved, original, 75)?.[0].targetW).toBe(150);
+    expect(saved.blocks[0].targetW).toBe(scalePct * 2);
+  }
+  expect(savedReplayTargets({ blocks: original }, undefined, 0)?.[0].targetW).toBe(0);
+  expect(original[0].targetW).toBe(200);
 });
