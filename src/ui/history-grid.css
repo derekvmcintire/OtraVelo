@@ -19,3 +19,15 @@
   .history-grid li { grid-template-columns: minmax(0, 1fr); }
   .history-grid li .ride-options { grid-area: auto; margin-top: .45rem; }
 }
+
+.period-picker { display: flex; gap: .25rem; padding: .25rem; background: #131b21; border-radius: .5rem; }
+.period-picker button { flex: 1; background: transparent; color: inherit; border: none; border-radius: .35rem; padding: .55rem; font: inherit; cursor: pointer; }
+.period-picker button[aria-pressed=true] { background: #68cba0; color: #10251d; font-weight: 600; }
+.period-picker button:focus-visible { outline: 2px solid white; }
+.history-totals h2 { margin: 1.5rem 0 .25rem; }
+.history-totals p, .history-totals dt { color: #c1d1df; margin: 0; }
+.history-totals dl { display: grid; grid-template-columns: 1fr 2fr; gap: 1.25rem; }
+.history-totals dd { margin: .25rem 0 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.period-distance { grid-column: 1 / -1; border-block: 1px solid #495b68; padding-block: 1.25rem; }
+.period-distance dd { font-size: clamp(1.65rem, 3vw, 2.75rem); color: #68cba0; }
+.period-distance span { margin-left: .4rem; color: #ffc46d; font-weight: 600; }
