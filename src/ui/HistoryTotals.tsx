@@ -5,6 +5,9 @@ import { historyRange, historyTotals } from '../application/ride/history-period'
 import type { HistoryPeriod, PeriodTotals } from '../application/ride/history-period';
 import { rideDuration } from './ride-history-format';
 
+const headings = { week: 'Weekly Summary', month: 'Monthly Summary', year: 'Yearly Summary' };
+const calendar = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
 export function HistoryTotals({ rows, read, period, setPeriod }: {
   rows: readonly RideCheckpoint[]; read: RideJournal['read']; period: HistoryPeriod; setPeriod: (period: HistoryPeriod) => void;
 }): ReactElement {
@@ -16,16 +19,20 @@ export function HistoryTotals({ rows, read, period, setPeriod }: {
     void historyTotals(rows, { startMs, endMs }, read).then(next => { if (mounted) setTotals(next); });
     return () => { mounted = false; };
   }, [rows, read, startMs, endMs]);
-  return <section aria-label="Period totals">
-    <h2>Riding totals</h2>
-    <label>Period <select value={period} onChange={e => setPeriod(e.target.value as HistoryPeriod)}>
-      <option value="week">This week</option><option value="month">This month</option><option value="year">This year</option>
-    </select></label>
-    <p>{new Date(startMs).toLocaleDateString()} – {new Date(endMs - 1).toLocaleDateString()}</p>
+  return <section className="history-totals" aria-label="Period totals">
+    <div className="period-picker" role="group" aria-label="Summary period">
+      {(['week', 'month', 'year'] as const).map(key => <button key={key} aria-pressed={key === period}
+        onClick={() => setPeriod(key)}>{key[0].toUpperCase() + key.slice(1)}</button>)}
+    </div>
+    <h2>{headings[period]}</h2>
+    <p>{calendar.formatRange(startMs, endMs - 1)}</p>
     {totals ? <>
-      <dl><dt>Rides</dt><dd>{totals.count}</dd><dt>Active time</dt><dd>{rideDuration(totals.activeMs)}</dd>
-        <dt>Recorded distance</dt><dd>{(totals.distanceM / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 })} km</dd></dl>
-      {totals.incomplete && <p>Distance is incomplete for this period.</p>}
+      <dl>
+        <div className="period-distance"><dt>Recorded distance {totals.incomplete && <span>Partial</span>}</dt>
+          <dd>{(totals.distanceM / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 })} km</dd></div>
+        <div><dt>Rides</dt><dd>{totals.count}</dd></div>
+        <div><dt>Active time</dt><dd>{rideDuration(totals.activeMs)}</dd></div>
+      </dl>
       {!totals.count && <p>No completed or recovered rides in this period.</p>}
     </> : <p role="status">Loading totals…</p>}
   </section>;
