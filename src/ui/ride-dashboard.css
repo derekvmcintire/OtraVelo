@@ -46,7 +46,7 @@
 .dashboard-controls .dashboard-end { margin-left: auto; }
 .dashboard-controls button:disabled { opacity: .55; }
 /* Both active ride views use the same named regions. */
-.route-library .ride-dashboard { color: var(--ov-text); background: var(--ov-surface); border-radius: var(--ov-radius); padding: .75rem; }
+.route-library .ride-dashboard { color: var(--ov-text); background: var(--ov-surface); padding: .75rem; }
 .ride-dashboard { display: grid; gap: .5rem; grid-template-areas: "title" "mode" "metrics" "charts" "controls"; }
 .dashboard-title { grid-area: title; }
 .dashboard-mode { grid-area: mode; }
