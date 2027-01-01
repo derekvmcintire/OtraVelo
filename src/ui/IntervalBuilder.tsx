@@ -128,8 +128,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         <option value="">New workout</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <label>Workout name<input value={name} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
-      {ftpW === null ? <a href="#settings">Set FTP in Rider Settings</a> : <span>Rider FTP <strong>{ftpW} W</strong></span>}
     </div>
+    <p>{ftpW === null ? <a href="#settings">Set FTP in Rider Settings</a> : <>Rider FTP <strong>{ftpW} W</strong></>}</p>
     {refreshFailed && <p role="alert">Could not refresh rider settings. Return to this tab to retry.</p>}
     {unit !== 'mixed' && <label className="workout-unit">Workout target unit
       <select value={unit} disabled={!!current || targetEdited || rows.length > 1}
@@ -142,7 +142,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       </select>
     </label>}
     <h2>Power profile</h2>
-    {valid && <WorkoutPowerProfile blocks={blocks} />}
+    {valid && <WorkoutPowerProfile blocks={blocks} showScale={false} />}
     <div className="builder-grid"><section><h2>Intervals</h2><ol>{rows.map((row, index) => <li key={index}>
       <div className="interval-fields">
         <label>Duration (min)<input type="number" min="0" step="any" value={Number.isFinite(row.durationMs) ? row.durationMs / 60_000 : ''}
@@ -154,8 +154,8 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
           onChange={e => edit(index, { target: row.unit === 'watts' ? Math.max(0, e.target.valueAsNumber) : e.target.valueAsNumber })} /></label>
         {unit === 'mixed' && <label>Target unit<select value={row.unit} onChange={e => edit(index, { unit: e.target.value === 'watts' ? 'watts' : 'percent-ftp' })}>
           <option value="watts">Watts</option><option value="percent-ftp" disabled={ftpW === null}>% FTP</option></select></label>}
-        <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W'
-          : row.unit === 'percent-ftp' && ftpW === null ? 'FTP required' : '—'}</strong>
+        {row.unit === 'percent-ftp' && <strong>{validInterval(row) && blocks[index].targetW !== null ? Math.round(blocks[index].targetW) + ' W'
+          : ftpW === null ? 'FTP required' : '—'}</strong>}
       </div><div className="row-actions">
         <button disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
         <button disabled={index === rows.length - 1} onClick={() => move(index, 1)}>Move down</button>
@@ -166,7 +166,6 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
       </li>)}</ol>
       <button disabled={rows.length >= maxCustomIntervals || missingFtp}
         onClick={() => changeRows([...rows, { ...firstInterval, unit: unit === 'mixed' ? 'watts' : unit }])}>Add interval</button></section><section><h2>Workout summary</h2>
-      <p>Use up to {maxCustomIntervals} intervals and {maxWorkoutMs / 3600000} hours total.</p>
       {totalMs > maxWorkoutMs && <p role="alert">Shorten the workout to fit the total time limit.</p>}
       <p>{valid ? (totalMs / 60_000).toLocaleString(undefined, { maximumSignificantDigits: 6 }) + ' min total' : 'Enter at least one valid interval.'}
         {valid && !allTargetsKnown && ' · Set rider FTP to preview percentage targets.'}</p>

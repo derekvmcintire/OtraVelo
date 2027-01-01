@@ -4,7 +4,7 @@ import type { ReplayBlock } from '../domain/workout/replay-blocks';
 import './desktop-theme.css';
 import './workout-power-profile.css';
 
-export function WorkoutPowerProfile({ blocks }: { blocks: readonly ReplayBlock[] }): ReactElement {
+export function WorkoutPowerProfile({ blocks, showScale = true }: { blocks: readonly ReplayBlock[]; showScale?: boolean }): ReactElement {
   const patternId = useId();
   const durationMs = blocks.reduce((sum, block) => sum + block.durationMs, 0);
   const peakW = blocks.reduce((peak, block) => Math.max(peak, block.targetW ?? 0), 1);
@@ -17,7 +17,7 @@ export function WorkoutPowerProfile({ blocks }: { blocks: readonly ReplayBlock[]
   if (!Number.isFinite(durationMs) || durationMs <= 0) return <p>No valid intervals to preview.</p>;
   const durationMin = durationMs / 60_000;
   return <figure className="workout-power-profile">
-    <figcaption>Planned power · {Math.round(peakW)} W scale</figcaption>
+    {showScale && <figcaption>Planned power · {Math.round(peakW)} W scale</figcaption>}
     <svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Planned power by duration">
       <defs><pattern id={patternId} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" x2="0" y1="0" y2="8" stroke="var(--ov-muted)" strokeWidth="3" />

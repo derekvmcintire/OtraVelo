@@ -18,3 +18,15 @@ it('links directly to settings only when FTP is missing and gates percent target
   expect(render(250)).not.toContain('Set FTP');
   expect(render(250)).not.toMatch(/value="percent-ftp" disabled/);
 });
+
+it('places FTP below the workout fields and avoids repeating watt targets and limits', () => {
+  const markup = renderToStaticMarkup(createElement(IntervalBuilder, {
+    library: {} as LibraryRepository, initialFtpW: 230, saved: [],
+  }));
+  expect(markup).toMatch(/Workout name.*?<\/div><p>Rider FTP <strong>230 W/);
+  expect(markup).toContain('step="10"');
+  expect(markup).toContain('Watts</option>');
+  expect(markup.match(/<select/g)).toHaveLength(2);
+  expect(markup).toMatch(/Workout target unit<select><option value="watts" selected=""/);
+  expect(markup).not.toMatch(/<strong>100 W|W scale|500 intervals|24 hours/);
+});
