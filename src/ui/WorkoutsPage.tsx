@@ -1,3 +1,4 @@
+import { useWorkoutSetup } from './RideSetup';
 import { WorkoutStart } from './WorkoutStart';
 import './workout-browser.css';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,7 @@ import type { ReactElement } from 'react';
 import type { DashboardPlan } from '../application/ride/ride-dashboards';
 import { replayAxis, replaySections } from '../domain/workout/replay-crop';
 import type { RouteSection } from '../domain/route/route';
-import { scaleReplayBlocks } from '../domain/workout/replay-blocks';
+import { generateReplayBlocks, savedReplayTargets, scaleReplayBlocks } from '../domain/workout/replay-blocks';
 import type { RouteEntry, RouteLibrary } from '../application/library/route-library';
 import type { LibraryItem } from '../application/ports/library';
 import type { CoursePreview } from '../application/ports/route-import';
@@ -73,8 +74,9 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
   }, [item, library]);
 
   const [courseError, setCourseError] = useState(false);
-  const [replaySection, setReplaySection] = useState<{ section: RouteSection | null }>();
+  const [replaySection, setReplaySection] = useState<{ section: RouteSection | null; original?: readonly ReplayBlock[] }>();
   const replay = workout?.ok && workout.value.type === 'replay' ? workout.value : null;
+  const { valid, remember, controls, difficultyPct, scalePct } = useWorkoutSetup(replay ? 'replay' : 'custom', settings, replay?.selection?.scalePct);
   useEffect(() => {
     if (!replay) return;
     const sourceId = replay.sourceId;
@@ -94,7 +96,8 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
       const window = replay.selection;
       const sections = window && spanMs > 0
         ? replaySections(segments, ratio(window.startMs), ratio(window.endMs)) : replaySections(segments, 0, 1);
-      setReplaySection({ section: sections[0] ?? null });
+      const original = window && replaySource && generateReplayBlocks(replaySource, window.averagingMs, window);
+      setReplaySection({ section: sections[0] ?? null, original: original?.ok ? original.value : undefined });
     });
     return () => { active = false; };
   }, [entries, library, replay]);
@@ -104,40 +107,45 @@ function SavedWorkout({ item, library, entries, settings, onRide, preparing, cou
   if (!preparing) {
     const blocks = workout.value.type === 'replay' ? workout.value.blocks
       : scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
-        settings?.preferences.custom.scalePct ?? 100);
+        scalePct);
     return <><WorkoutTargets blocks={blocks} /><a className="primary" href={workoutLink(item.id, true, courseKey)}>Prepare ride</a></>;
   }
   if (workout.value.type === 'replay') {
-    const { sourceId, blocks } = workout.value;
+    const { sourceId, selection } = workout.value;
+    const targets = savedReplayTargets(workout.value, replaySection?.original, scalePct);
+    const blocks = valid && targets ? targets : [];
     const source = entries.find(entry => entry.id === sourceId);
     return <>
       <h3>Saved power replay</h3>
+      {controls}
+      {replaySection && !targets && <p role="alert">Could not rescale this replay. Restore the saved scale of {selection?.scalePct}%.</p>}
       <p>FIT source {source ? <a href={'#routes/' + encodeURIComponent(sourceId)}>{source.name}</a> : 'unavailable'}</p>
-      <WorkoutTargets blocks={blocks} />
+      {valid && targets && <WorkoutTargets blocks={blocks} />}
       {courseError && <p role="alert">Could not reopen the replay course.</p>}
       <WorkoutStart blocks={blocks}><div className="ride-options"><button disabled={settings === undefined || !replaySection || !blocks.length}
-        onClick={() => { if (replaySection) onRide({ name: item.name, blocks, section: replaySection.section,
-          profile: settings?.profile, mode: settings?.preferences.replay.mode, difficultyPct: settings?.preferences.free.difficultyPct }); }}>
+        onClick={() => { if (replaySection) { remember(); onRide({ name: item.name, blocks, section: replaySection.section,
+          profile: settings?.profile, mode: settings?.preferences.replay.mode, difficultyPct }); } }}>
         Start power replay</button></div></WorkoutStart>
     </>;
   }
   const blocks = scaleReplayBlocks(resolveIntervals(workout.value.intervals, settings?.profile.ftpW ?? null),
-    settings?.preferences.custom.scalePct ?? 100);
+    scalePct);
   const estimates = previewReplayMetrics(blocks, settings?.profile.ftpW ?? null);
   return <div className="custom-setup">
-    <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse imperial={settings?.profile.units === 'imperial'} entries={entries} library={library} courseKey={courseKey} onRide={settings === undefined || !blocks.length ? undefined
+    <section><h2>Selected course</h2><WorkoutStart blocks={blocks}><CustomCourse imperial={settings?.profile.units === 'imperial'} entries={entries} library={library} courseKey={courseKey} onRide={!valid || settings === undefined || !blocks.length ? undefined
       : section => onRide({ name: item.name, blocks, section, profile: settings?.profile,
-        mode: settings?.preferences.custom.mode, difficultyPct: settings?.preferences.free.difficultyPct })} /></WorkoutStart></section>
+        mode: settings?.preferences.custom.mode, difficultyPct })} /></WorkoutStart></section>
     <section><h2>Workout setup</h2>
       {settings === undefined ? <p role="status">Loading rider settings…</p> : <>
+        {controls}
+        {valid && <>
         <WorkoutTargets blocks={blocks} />
         <div className="course-stats">
-          <span>Power scale<strong>{settings?.preferences.custom.scalePct ?? 100}%</strong></span>
           <span>FTP<strong>{settings?.profile.ftpW ?? '—'} W</strong></span>
           <span>Average power<strong>{estimates.averagePowerW?.toFixed(0) ?? '—'} W</strong></span>
           <span>Estimated NP<strong>{estimates.normalizedPowerW?.toFixed(0) ?? '—'} W</strong></span>
           <span>Estimated TSS<strong>{estimates.trainingStressScore?.toFixed(1) ?? '—'}</strong></span>
-        </div>
+        </div></>}
       </>}
     </section>
   </div>;

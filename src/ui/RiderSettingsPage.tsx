@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import type { LibraryRepository, SavedSettings } from '../application/ports/library';
-import { maxDifficultyPct, defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
+import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
 import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
 import './rider-settings.css';
@@ -34,9 +34,9 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
       profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: number('rider'),
         bikeMassKg: number('bike'), bikeType: fields.get('type'), units: fields.get('units') },
       preferences: {
-        replay: { scalePct: number('replayScale'), averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
-        custom: { scalePct: number('customScale'), mode: fields.get('customMode') },
-        free: { difficultyPct: number('difficulty'), mode: fields.get('freeMode') },
+        replay: { scalePct: prefs.replay.scalePct, averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
+        custom: { scalePct: prefs.custom.scalePct, mode: fields.get('customMode') },
+        free: { difficultyPct: prefs.free.difficultyPct, mode: fields.get('freeMode') },
       },
     };
     if (!validRiderSettings(settings)) { setStatus('Check the weights and preparation values.'); return; }
@@ -65,16 +65,13 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
         </select></label>
       </fieldset></div>
       <div><fieldset><legend>Power replay</legend>
-        <label>Scale (%)<input name="replayScale" required type="number" min="0" step="any" defaultValue={prefs.replay.scalePct} /></label>
         <label>Averaging (s)<input name="averaging" required type="number" min=".001" step=".001" defaultValue={prefs.replay.averagingMs / 1000} /></label>
         {modeField('replayMode', 'Replay control', prefs.replay.mode)}
       </fieldset>
       <fieldset><legend>Custom workout</legend>
-        <label>Scale (%)<input name="customScale" required type="number" min="0" step="any" defaultValue={prefs.custom.scalePct} /></label>
         {modeField('customMode', 'Workout control', prefs.custom.mode)}
       </fieldset>
       <fieldset><legend>Free ride</legend>
-        <label>Gradient difficulty (%)<input required name="difficulty" type="number" min="0" max={maxDifficultyPct} step="any" defaultValue={prefs.free.difficultyPct} /></label>
         {modeField('freeMode', 'Free ride control', prefs.free.mode, true)}
       </fieldset>
       </div>
