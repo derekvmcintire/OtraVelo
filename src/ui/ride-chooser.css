@@ -1,4 +1,8 @@
 .library-layout:has(.route-configuration) { grid-template-columns: 1fr; }
 .library-layout:has(.route-configuration) > aside { display: none; }
-.route-configuration > label { display: block; margin-block: .75rem; font-weight: 600; }
-.route-configuration > label select { font: inherit; padding: .4rem .6rem; }
+.ride-types { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0; padding: 0; border: 0; }
+.ride-types legend { float: left; font-weight: 700; margin-right: .5rem; }
+.ride-types label { display: flex; align-items: center; gap: .4rem; padding: .5rem .75rem; border: 1px solid #617586; border-radius: .4rem; cursor: pointer; }
+.ride-types input { margin: 0; accent-color: #175c49; }
+.ride-types label:has(:checked) { background: #68cba0; color: #10251d; font-weight: 600; }
+.ride-types label:has(:disabled) { opacity: .6; cursor: default; }
