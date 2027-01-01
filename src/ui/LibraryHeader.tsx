@@ -1,8 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import './route-library.css';
 
-export function LibraryHeader({ current, riding, saving, onNavigate, children }: {
-  current?: 'routes' | 'workouts' | 'history'; riding?: boolean; saving?: boolean;
+export function LibraryHeader({ settingsHref = '?view=settings', current, riding, saving, onNavigate, children }: {
+  settingsHref?: string; current?: 'routes' | 'workouts' | 'history' | 'settings'; riding?: boolean; saving?: boolean;
   onNavigate?: () => void; children: ReactNode;
 }): ReactElement {
   function link(label: string, href: string, active = false, className?: string): ReactElement {
@@ -16,6 +16,7 @@ export function LibraryHeader({ current, riding, saving, onNavigate, children }:
       {link('Routes', './#routes', current === 'routes')}
       {link('Workouts', './#workouts', current === 'workouts')}
       {link('History', './#history', current === 'history')}
+      {link('Rider Settings', settingsHref, current === 'settings')}
       {link('Bluetooth diagnostics', '?view=devices')}
     </nav>}
     {children}

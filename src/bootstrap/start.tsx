@@ -27,13 +27,14 @@ export function start(container: HTMLElement): void {
               const result = await library.value.read(item.id, item.version);
               return result.ok && result.value.kind === 'workout' && result.value.type === 'custom' ? [item] : [];
             }));
-            root.render(<><div className="route-library"><LibraryHeader current="workouts"><DeviceControl session={session} /></LibraryHeader></div>
+            root.render(<><div className="route-library"><LibraryHeader current="workouts" settingsHref="#settings"><DeviceControl session={session} /></LibraryHeader></div>
               <IntervalBuilder library={library.value} initialFtpW={saved.value?.settings.profile.ftpW ?? null}
               saved={workouts.flat()} /></>);
             return;
           }
         } else if (saved.ok) {
-          root.render(<><DeviceControl session={session} /><RiderSettingsPage library={library.value} initial={saved.value} /></>);
+          root.render(<><div className="route-library"><LibraryHeader current="settings"><DeviceControl session={session} /></LibraryHeader></div>
+            <RiderSettingsPage library={library.value} initial={saved.value} /></>);
           return;
         }
         library.value.close();

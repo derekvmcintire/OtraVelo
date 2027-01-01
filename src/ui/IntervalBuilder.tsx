@@ -78,19 +78,37 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
     setItems(previous => [...previous.filter(item => item.id !== result.value.id), result.value]);
     setMessage('Workout saved.');
   }
-  async function openProfile(): Promise<void> {
-    setBusy(true);
-    const result = await library.loadSettings();
-    setBusy(false);
-    if (result.ok) setEditingProfile(result.value);
-    else setMessage('Could not open rider settings. Try again.');
+  useEffect(() => {
+    let active = true;
+    function navigate(): void {
+      if (location.hash !== '#settings') {
+        setEditingProfile(undefined);
+        return;
+      }
+      void library.loadSettings().then(result => {
+        if (!active || location.hash !== '#settings') return;
+        if (result.ok) setEditingProfile(result.value);
+        else {
+          setMessage('Could not open rider settings. Try again.');
+          location.hash = '';
+        }
+      });
+    }
+    navigate();
+    window.addEventListener('hashchange', navigate);
+    return () => { active = false; window.removeEventListener('hashchange', navigate); };
+  }, [library]);
+
+  function returnToBuilder(): void {
+    location.hash = '';
+    setEditingProfile(undefined);
   }
   if (editingProfile !== undefined) return <RiderSettingsPage library={library} initial={editingProfile}
-    onBack={() => setEditingProfile(undefined)} onSaved={saved => {
+    onBack={returnToBuilder} onSaved={saved => {
       cancelRefresh.current?.();
       setRefreshFailed(false);
       setFtpW(saved.settings.profile.ftpW);
-      setEditingProfile(undefined);
+      returnToBuilder();
     }} />;
   return <main className="interval-builder"><a href="./#workouts">← Workouts</a><h1>Interval builder</h1>
     <fieldset disabled={busy}><div className="workout-fields">
@@ -98,9 +116,7 @@ export function IntervalBuilder({ library, initialFtpW, saved }: {
         <option value="">New workout</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <label>Workout name<input value={name} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
-      <span>Rider FTP <strong>{ftpW === null ? 'Unset' : ftpW + ' W'}</strong>
-        {ftpW === null && <> <button onClick={() => void openProfile()}>Set FTP</button> to enable % FTP targets.</>}
-      </span>
+      {ftpW === null ? <a href="#settings">Set FTP in Rider Settings</a> : <span>Rider FTP <strong>{ftpW} W</strong></span>}
     </div>
     {refreshFailed && <p role="alert">Could not refresh rider settings. Return to this tab to retry.</p>}
     <h2>Power profile</h2>
