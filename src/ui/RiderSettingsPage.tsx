@@ -4,6 +4,7 @@ import type { LibraryRepository, SavedSettings } from '../application/ports/libr
 import { defaultPreferences, validRiderSettings } from '../domain/profile/rider-settings';
 import type { ControlMode } from '../domain/profile/rider-settings';
 import { LibraryBackup } from './LibraryBackup';
+import { displayWeight, kilograms } from './rider-weight';
 import './rider-settings.css';
 
 const bikeNames = { road: 'Road', tt: 'Time trial', mountain: 'Mountain', gravel: 'Gravel', track: 'Track', fat: 'Fat bike' };
@@ -24,6 +25,9 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const profile = initial?.settings.profile;
+  const [imperial, setImperial] = useState(profile?.units === 'imperial');
+  const [massKg, setMassKg] = useState(profile?.riderMassKg);
+  const [weight, setWeight] = useState(() => displayWeight(massKg, imperial));
   const prefs = initial?.settings.preferences ?? defaultPreferences;
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -31,7 +35,7 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
     const fields = new FormData(event.currentTarget);
     const number = (key: string) => Number(fields.get(key));
     const settings = {
-      profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: number('rider'),
+      profile: { ftpW: fields.get('ftp') === '' ? null : number('ftp'), riderMassKg: massKg,
         bikeMassKg: number('bike'), bikeType: fields.get('type'), units: fields.get('units') },
       preferences: {
         replay: { scalePct: prefs.replay.scalePct, averagingMs: number('averaging') * 1000, mode: fields.get('replayMode') },
@@ -53,8 +57,17 @@ export function RiderSettingsPage({ library, initial, onBack, onSaved }: {
     <form onSubmit={save}>
       <div><fieldset><legend>Rider profile</legend>
         <label>FTP (W, optional)<input name="ftp" type="number" step="any" defaultValue={profile?.ftpW ?? ''} /></label>
-        <label>Rider weight (kg)<input required name="rider" type="number" step="any" defaultValue={profile?.riderMassKg} /></label>
-        <label>Ride display units<select name="units" defaultValue={profile?.units ?? 'metric'}>
+        <label>Rider weight ({imperial ? 'lb' : 'kg'})<input required name="rider" type="number" step="any"
+          value={weight} onChange={event => {
+            setWeight(event.target.value);
+            setMassKg(kilograms(event.target.valueAsNumber, imperial));
+          }} /></label>
+        <label>Ride display units<select name="units" value={imperial ? 'imperial' : 'metric'}
+          onChange={event => {
+            const pounds = event.target.value === 'imperial';
+            setImperial(pounds);
+            setWeight(displayWeight(massKg, pounds));
+          }}>
           <option value="metric">Metric</option><option value="imperial">Imperial</option>
         </select></label>
       </fieldset>
