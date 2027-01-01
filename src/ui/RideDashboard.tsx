@@ -1,3 +1,4 @@
+import { maxDifficultyPct } from '../domain/profile/rider-settings';
 import { dashboardTickMs } from '../application/ride/ride-dashboards';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -142,6 +143,7 @@ export function RideDashboard({ plan, ride, onEnd }: {
     <div className="dashboard-heading dashboard-title"><div><h1>{plan.name}</h1>
       <p role="status">{paused ? 'Ride paused' : session.workout?.status === 'active' ? 'Workout in progress'
         : session.workout ? 'Workout complete · Free riding' : 'Free riding'}</p></div>
+      {snapshot.terrainGradeUnconfirmed && <p role="status">Requested terrain grade unconfirmed. Check trainer limits and connection.</p>}
       {checkpointFailed && <p role="alert">Could not checkpoint this ride. Recording continues while saving retries.</p>}
     </div>
     <dl className="dashboard-metrics dashboard-live-metrics">
@@ -186,7 +188,8 @@ export function RideDashboard({ plan, ride, onEnd }: {
         <button aria-label="Decrease active adjustment" aria-keyshortcuts="-" disabled={adjustment.valuePct === 0}
           onClick={() => setSnapshot(ride.adjust(-1))}>−</button>
         <button aria-label="Increase active adjustment" aria-keyshortcuts="+ ="
-          disabled={adjustment.kind !== 'intensity' && adjustment.valuePct === 100} onClick={() => setSnapshot(ride.adjust(1))}>+</button>
+          disabled={adjustment.kind === 'difficulty' ? adjustment.valuePct >= maxDifficultyPct
+            : adjustment.kind === 'resistance' && adjustment.valuePct >= 100} onClick={() => setSnapshot(ride.adjust(1))}>+</button>
       </div>}
       <span className="dashboard-shortcuts">Space pause/resume{adjustment && ' · +/− adjust'}</span>
       <button className="dashboard-end" onClick={onEnd}>End ride</button>

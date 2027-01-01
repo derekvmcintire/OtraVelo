@@ -18,6 +18,9 @@ function makeRoute(elevationsM: readonly (number | null)[]) {
 it('requests half the grade through the trainer coordinator while simulating the full grade on a ride without a workout', () => {
   const distanceM = makeRoute([0, 0]).lengthM;
   const course = makeRoute([0, distanceM * 0.1]);
+  expect(prepareFreeRide(course, 0, course.lengthM, 200)).toMatchObject({
+    value: { simulationGradeRatio: expect.closeTo(0.1), trainerTarget: { gradeRatio: expect.closeTo(0.2) } },
+  });
   const prepared = prepareFreeRide(course, 0, course.lengthM, 50);
   if (!prepared.ok) throw new Error(prepared.error.code);
   const { simulationGradeRatio, trainerTarget } = prepared.value;
@@ -56,5 +59,5 @@ it('leaves gain and grade unknown where elevation is missing and rejects invalid
     value: { elevationGainM: null, simulationGradeRatio: null, trainerTarget: null },
   });
   expect(prepareFreeRide(route, 10, 5, 50)).toMatchObject({ error: { code: 'invalid-route-section' } });
-  expect(prepareFreeRide(route, 0, route.lengthM, 101)).toMatchObject({ error: { code: 'invalid-terrain-difficulty' } });
+  expect(prepareFreeRide(route, 0, route.lengthM, 201)).toMatchObject({ error: { code: 'invalid-terrain-difficulty' } });
 });

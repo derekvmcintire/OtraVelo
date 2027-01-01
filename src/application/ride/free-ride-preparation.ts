@@ -1,3 +1,4 @@
+import { trainerGradeRatio, validDifficulty } from '../../domain/profile/rider-settings';
 import { createRouteSection, sampleRoute, sectionElevationGain } from '../../domain/route/route';
 import type { Route, RouteSection } from '../../domain/route/route';
 import type { TrainerTarget } from '../ports/trainer-control';
@@ -19,7 +20,7 @@ export type FreeRidePreparationResult =
 export function prepareFreeRide(
   route: Route, startDistanceM: number, endDistanceM: number, difficultyPct: number,
 ): FreeRidePreparationResult {
-  if (!Number.isFinite(difficultyPct) || difficultyPct < 0 || difficultyPct > 100) {
+  if (!validDifficulty(difficultyPct)) {
     return { ok: false, error: { code: 'invalid-terrain-difficulty' } };
   }
   const section = createRouteSection(route, startDistanceM, endDistanceM);
@@ -29,6 +30,6 @@ export function prepareFreeRide(
     section: section.value,
     elevationGainM: sectionElevationGain(section.value),
     simulationGradeRatio: gradeRatio,
-    trainerTarget: gradeRatio === null ? null : { mode: 'terrain', gradeRatio: gradeRatio * (difficultyPct / 100) },
+    trainerTarget: gradeRatio === null ? null : { mode: 'terrain', gradeRatio: trainerGradeRatio(gradeRatio, difficultyPct) },
   } };
 }

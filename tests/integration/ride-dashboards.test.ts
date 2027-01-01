@@ -238,3 +238,44 @@ it('changes only the remaining workout and keeps chart, trainer and recorded tar
   expect(samples.every(s => s.selectedPowerW === 185)).toBe(true);
   expect(blocks.map(b => b.targetW)).toEqual([150, 200, 0, null]);
 });
+
+it.each([0.04, -0.03])('scales only trainer feel on a %s slope and releases beyond trainer limits', gradeRatio => {
+  const slope = routeForGrade(gradeRatio);
+  const climb = createRouteSection(slope, 0, slope.lengthM);
+  if (!climb.ok) throw new Error(climb.error.code);
+  const plan = { name: 'Slope', section: climb.value, blocks: null, mode: 'terrain' } as const;
+  const read = () => ({ selectedPowerW: 200, cadenceRpm: null, heartRateBpm: null });
+  const clock = createManualClock();
+  const issued: number[] = [];
+  function start(limit: number, difficultyPct?: number) {
+    const trainer = createTrainerCoordinator({ sendCommand(commandId, target) {
+      if (target.mode === 'terrain') issued.push(target.gradeRatio);
+      trainer.handle({ type: 'command-reply', commandId, atMs: clock.nowMs(), outcome: 'acknowledged' });
+    } }, clock, { gradeRatio: [-limit, limit] }, 500, 'terrain');
+    return createRideDashboards({ ...plan, difficultyPct }, clock, read, trainer);
+  }
+  const normal = start(.1);
+  expect(issued.at(-1)).toBeCloseTo(gradeRatio);
+  const flat = start(.1, 0);
+  expect(issued.at(-1)).toBeCloseTo(0);
+  const amplified = start(.1, 195);
+  expect(amplified.adjust(1).terrainGradeUnconfirmed).toBe(false);
+  expect(amplified.adjust(1).adjustment?.valuePct).toBe(200);
+  expect(issued.at(-1)).toBeCloseTo(gradeRatio * 2);
+  clock.advanceBy(500);
+  const { speedMps, distanceM } = normal.tick();
+  for (const ride of [flat, amplified]) {
+    expect(ride.tick()).toMatchObject({ speedMps, distanceM, gradeRatio: expect.closeTo(gradeRatio) });
+  }
+  issued.length = 0;
+  const limited = start(Math.abs(gradeRatio) * 1.02);
+  expect(limited.adjust(1)).toMatchObject({ terrainGradeUnconfirmed: true, confirmedMode: 'uncontrolled' });
+  expect(issued).toHaveLength(1);
+  expect(limited.adjust(-1)).toMatchObject({ terrainGradeUnconfirmed: false, confirmedMode: 'terrain' });
+});
+
+function routeForGrade(gradeRatio: number) {
+  return { ...section.route, points: section.route.points.map(point => ({
+    ...point, elevationM: point.distanceM * gradeRatio,
+  })) };
+}
