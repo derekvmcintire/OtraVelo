@@ -74,3 +74,22 @@ it.each([
     ok: false, error: { code: 'invalid-physics-input' },
   });
 });
+
+// Independent steady-state roots and method in docs/virtual-speed-review.md.
+it.each([
+  [100, 0, 75, 'road', 7.203526],
+  [200, 0, 75, 'road', 9.404201],
+  [300, 0, 75, 'road', 10.917176],
+  [200, .06, 75, 'road', 3.523478],
+  [200, -.06, 75, 'road', 17.110903],
+  [0, -.06, 75, 'road', 15.327658],
+  [200, .06, 85, 'road', 3.186540],
+  [200, 0, 85, 'road', 9.337519],
+  [200, 0, 75, 'tt', 10.158604],
+] as const)('approaches steady speed at %i W, grade %f, rider %i kg, %s', (measuredPowerW, gradeRatio, riderMassKg, bikeType, expectedMps) => {
+  let speedMps = 0;
+  for (let tick = 0; tick < 1200; tick++) {
+    speedMps = step({ speedMps, durationMs: 500, measuredPowerW, gradeRatio, riderMassKg, bikeMassKg: 9, bikeType }).speedMps;
+  }
+  expect(speedMps).toBeCloseTo(expectedMps, 5);
+});
