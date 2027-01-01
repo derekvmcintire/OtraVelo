@@ -44,10 +44,27 @@ function elevationProfile(course: Course) {
   return { path, lowM, highM, lengthM };
 }
 
+export function CourseElevationProfile({ course, imperial, bounds, limit, seconds = false }: {
+  course: Course; imperial: boolean; bounds?: Bounds; limit?: number; seconds?: boolean;
+}): ReactElement | null {
+  const profile = useMemo(() => elevationProfile(course), [course]);
+  if (!profile) return null;
+  const unit = distanceUnit(imperial);
+  const selectionLimit = limit ?? profile.lengthM;
+  return <div className="crop-elevation">
+      <small>Elevation {elevationText(profile.lowM, imperial)} – {elevationText(profile.highM, imperial)}</small>
+      <svg viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-label="Course elevation over distance">
+        {bounds && <rect x={bounds[0] / selectionLimit * 600} width={(bounds[1] - bounds[0]) / selectionLimit * 600}
+          height="80" fill="var(--crop-color)" fillOpacity=".22" stroke="var(--crop-color)" />}
+        <path d={profile.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <small>0 {unit.label}<span>{((seconds ? profile.lengthM : selectionLimit) / unit.divisor).toFixed(2)} {unit.label}</span></small>
+    </div>;
+}
+
 export function RouteCrop({ course, bounds, limit, imperial, seconds = false, onChange }: {
   course: Course; bounds: Bounds; limit: number; imperial: boolean; seconds?: boolean; onChange: (next: Bounds) => void;
 }): ReactElement {
-  const profile = useMemo(() => elevationProfile(course), [course]);
   const unit = distanceUnit(imperial);
   const { divisor, label } = seconds ? { divisor: 1000, label: 's' } : unit;
   const [draft, setDraft] = useState<{ index: number; text: string }>();
@@ -73,15 +90,7 @@ export function RouteCrop({ course, bounds, limit, imperial, seconds = false, on
             if (Number.isFinite(valueAsNumber)) update(i, valueAsNumber * divisor);
           }} />
       </label>)}</div>
-    {profile && <div className="crop-elevation">
-      <small>Elevation {elevationText(profile.lowM, imperial)} – {elevationText(profile.highM, imperial)}</small>
-      <svg viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-label="Course elevation over distance">
-        <rect x={bounds[0] / limit * 600} width={(bounds[1] - bounds[0]) / limit * 600}
-          height="80" fill="var(--crop-color)" fillOpacity=".22" stroke="var(--crop-color)" />
-        <path d={profile.path} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <small>0 {unit.label}<span>{((seconds ? profile.lengthM : limit) / unit.divisor).toFixed(2)} {unit.label}</span></small>
-    </div>}
+    <CourseElevationProfile course={course} imperial={imperial} bounds={bounds} limit={limit} seconds={seconds} />
     <div className="crop-slider">
       <div className="crop-track"><span style={{ left: bounds[0] / limit * 100 + '%', right: (1 - bounds[1] / limit) * 100 + '%' }} /></div>
       {labels.map((name, i) => <input key={name} type="range" min="0" max={limit} step="any"
