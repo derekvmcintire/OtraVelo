@@ -39,12 +39,12 @@ it('uses rider units for the profile and gain and preserves controls without ele
   }));
   const markup = render(route([0, 100, 0]));
   expect(markup).not.toMatch(/Starting (course|trainer) grade/);
-  expect(markup).toContain('Terrain difficulty');
+  expect(markup).toContain('Terrain (100%)');
   expect(markup).toContain('0.62 mi');
   expect(markup).toContain('Elevation 0 ft – 328 ft');
   expect(markup).toContain('Elevation gain<strong>328 ft');
   const missing = render(route([null, null]));
   expect(missing).not.toContain('Course elevation over distance');
   expect(missing).toContain('Unavailable');
-  expect(missing.match(/type="range"/g)).toHaveLength(3);
+  expect(missing.match(/type="range"/g)).toHaveLength(4);
 });

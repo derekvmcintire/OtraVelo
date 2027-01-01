@@ -189,9 +189,9 @@ export function RouteLibraryPage({ metrics, library, devices, launchRide, histor
           {settings === undefined ? (settingsError ? null : <p>Loading preferences…</p>) : rideType === 'replay' && preview.replaySource ?
             <ReplayPreparation key={selected.id}
           segments={preview.segments} source={preview.replaySource} entry={selected} library={library} settings={settings}
-          onRide={(blocks, section, difficultyPct, mode) => {
+          onRide={(blocks, section, difficultyPct, mode, terrainPct) => {
             startRide({ name: selected.name, blocks, section, profile: settings?.profile,
-              mode, difficultyPct });
+              mode, difficultyPct, terrainPct });
           }} /> : rideType === 'custom' ? <RouteWorkoutPreparation key={selected.id}
             segments={preview.segments} settings={settings} library={library} onRide={startRide} />
           : <FreeRidePreparation imperial={settings?.profile.units === 'imperial'} key={selected.id}

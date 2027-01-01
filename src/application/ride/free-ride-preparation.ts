@@ -18,14 +18,15 @@ export type FreeRidePreparationResult =
   | { readonly ok: false; readonly error: { readonly code: 'invalid-route-section' | 'invalid-terrain-difficulty' } };
 
 export function prepareFreeRide(
-  route: Route, startDistanceM: number, endDistanceM: number, difficultyPct: number,
+  route: Route, startDistanceM: number, endDistanceM: number, difficultyPct: number, terrainPct = 100,
 ): FreeRidePreparationResult {
-  if (!validDifficulty(difficultyPct)) {
+  if (!validDifficulty(difficultyPct) || !validDifficulty(terrainPct)) {
     return { ok: false, error: { code: 'invalid-terrain-difficulty' } };
   }
   const section = createRouteSection(route, startDistanceM, endDistanceM);
   if (!section.ok) return section;
-  const gradeRatio = sampleRoute(route, startDistanceM)?.gradeRatio ?? null;
+  const sourceGradeRatio = sampleRoute(route, startDistanceM)?.gradeRatio ?? null;
+  const gradeRatio = sourceGradeRatio === null ? null : trainerGradeRatio(sourceGradeRatio, terrainPct);
   return { ok: true, value: {
     section: section.value,
     elevationGainM: sectionElevationGain(section.value),

@@ -12,7 +12,7 @@ import type { MetricPreferences } from '../application/ports/metric-preferences'
 import { LiveMetrics } from './LiveMetrics';
 import { elapsed } from './ride-time';
 
-const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Terrain difficulty', resistance: 'Manual resistance' };
+const adjustmentLabels = { intensity: 'Workout intensity', difficulty: 'Trainer', resistance: 'Manual resistance' };
 const modeLabels = { uncontrolled: 'Uncontrolled', erg: 'ERG', terrain: 'Terrain', manual: 'Manual' };
 
 function WorkoutChart({ blocks, workout }: {
