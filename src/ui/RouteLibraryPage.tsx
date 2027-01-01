@@ -1,3 +1,4 @@
+import type { MetricPreferences } from '../application/ports/metric-preferences';
 import './route-browser.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -25,8 +26,9 @@ function routeLink(id: string, page = ''): string {
   return '#routes/' + encodeURIComponent(id) + (page ? '/' + page : '');
 }
 
-export function RouteLibraryPage({ library, devices, launchRide, history, offlineReady }: {
+export function RouteLibraryPage({ metrics, library, devices, launchRide, history, offlineReady }: {
   offlineReady?: Promise<boolean>;
+  metrics?: MetricPreferences;
   library: RouteLibrary; history: RideHistory; devices: PairingSession; launchRide: (plan: DashboardPlan) => RideDashboards | null;
 }): ReactElement {
   const [entries, setEntries] = useState<readonly RouteEntry[]>([library.builtin]);
@@ -142,7 +144,7 @@ export function RouteLibraryPage({ library, devices, launchRide, history, offlin
         ? 'Preparing offline access…' : offline ? 'Available offline' : 'Offline setup unavailable'}</p>}
     </LibraryHeader>
     {ride && (ride.ended ? <FinishedRideSummary ride={ride.session} name={ride.plan.name} history={history} onSaved={setRecordingSaved} onClose={() => setRide(null)} />
-      : <RideDashboard ride={ride.session} plan={ride.plan} onEnd={() => {
+      : <RideDashboard metrics={metrics} ride={ride.session} plan={ride.plan} onEnd={() => {
         ride.session.end();
         setRide({ ...ride, ended: true });
       }} />)}

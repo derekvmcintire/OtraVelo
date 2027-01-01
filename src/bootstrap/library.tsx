@@ -1,3 +1,4 @@
+import { createMetricPreferences } from '../adapters/persistence/metric-preferences';
 import { startDeviceSession } from './device-session';
 import { createRoot } from 'react-dom/client';
 import { prepareOfflineApp } from '../adapters/offline-app';
@@ -39,5 +40,5 @@ export async function startLibrary(container: HTMLElement): Promise<void> {
 
   const offlineReady = import.meta.env.PROD ? prepareOfflineApp() : undefined;
   root.render(<RouteLibraryPage library={createRouteLibrary(db.value, decodeCourse)} devices={devices}
-    launchRide={launchRide} history={history} offlineReady={offlineReady} />);
+    metrics={createMetricPreferences(() => localStorage)} launchRide={launchRide} history={history} offlineReady={offlineReady} />);
 }
