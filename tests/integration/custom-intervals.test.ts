@@ -30,3 +30,21 @@ it('reopens ordered interval definitions and resolves only percentage targets ag
     .toMatchObject({ error: { code: 'invalid-entry' } });
   reopened.value.close();
 });
+
+it.each(['watts', 'percent-ftp'] as const)('reopens three %s targets for preview and execution', async unit => {
+  const name = crypto.randomUUID();
+  const db = await openIndexedLibrary(name);
+  if (!db.ok) throw new Error(db.error.code);
+  const intervals = [80, 100, 60].map(target => ({ target, unit, durationMs: 60000 }));
+  expect((await db.value.save('ride', 'Intervals', 0, { kind: 'workout', type: 'custom', intervals })).ok).toBe(true);
+  db.value.close();
+  const reopened = await openIndexedLibrary(name);
+  if (!reopened.ok) throw new Error(reopened.error.code);
+  const result = await reopened.value.read('ride');
+  if (!result.ok || result.value.kind !== 'workout' || result.value.type !== 'custom') throw new Error('Missing workout');
+  expect(result.value.intervals).toEqual(intervals);
+  const blocks = resolveIntervals(result.value.intervals, unit === 'watts' ? null : 250);
+  expect(blocks.map(block => block.targetW)).toEqual(unit === 'watts' ? [80, 100, 60] : [200, 250, 150]);
+  expect(workoutIntervalAt(blocks, 0)?.targetW).toBe(unit === 'watts' ? 80 : 200);
+  reopened.value.close();
+});
