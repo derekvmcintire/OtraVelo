@@ -106,6 +106,12 @@ export function RideSummary({ activity, history, name, recovered, actions, child
 
   return <main className="activity-summary">
     <h1>Ride summary</h1>
+    <div className="ride-options">
+      {actions}
+      <button disabled={activity.samples.length === 0} onClick={download}>Download FIT</button>
+    </div>
+    {activity.samples.length === 0 && <p>No samples were saved for FIT export.</p>}
+    {exportError && <p role="alert">Could not create the FIT file from this recording.</p>}
     {name && <h2>{name}</h2>}
     <p>{new Date(activity.startedAtUtcMs).toLocaleString()}</p>
     {recovered && <p>Recovered ride. Summary and export include the last saved checkpoint.</p>}
@@ -120,12 +126,6 @@ export function RideSummary({ activity, history, name, recovered, actions, child
     </dl>
     {children}
     {activity.samples.length > 0 && <ActivityCharts activity={activity} />}
-    <div className="ride-options">
-      {actions}
-      <button disabled={activity.samples.length === 0} onClick={download}>Download FIT</button>
-    </div>
-    {activity.samples.length === 0 && <p>No samples were saved for FIT export.</p>}
-    {exportError && <p role="alert">Could not create the FIT file from this recording.</p>}
   </main>;
 }
 
